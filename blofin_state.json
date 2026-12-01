@@ -1,655 +1,235 @@
 {
   "venue": "BloFin",
-  "updated_at_ms": 1794457113880,
-  "updated_at": "2026-11-12T04:18:33Z",
+  "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
+  "updated_at_ms": 1796150397489,
+  "updated_at": "2026-12-01T18:39:57Z",
   "account": {
-    "equity": 0.0,
-    "withdrawable": 0.0,
-    "used_margin": 0.0,
-    "notional": 0.0
+    "equity": 1.0725,
+    "withdrawable": 0.3043,
+    "used_margin": 0.7529,
+    "notional": 1.8834
   },
-  "positions": [],
-  "orders": [],
-  "fills": [
+  "positions": [
     {
-      "coin": "CATI",
-      "time": 1794388104711,
-      "dir": "Close Short",
-      "px": 0.03751,
-      "sz": 160.0,
-      "pnl": 0.0364,
-      "fee": 0.00360096
+      "coin": "SOL",
+      "inst": "SOL-USDT",
+      "side": "LONG",
+      "timeframe": "1h",
+      "size": 0.01,
+      "entry": 73.37,
+      "mark": 73.64,
+      "lev": 5,
+      "margin": 0.1467,
+      "notional": 0.7364,
+      "upnl": 0.0027,
+      "upnl_pct": 1.84,
+      "sl": 71.9026,
+      "tp1": 76.39,
+      "tp2": 76.39,
+      "tp1_hit": false,
+      "open_ms": 1796137200000
     },
     {
-      "coin": "SPX",
-      "time": 1794388085827,
-      "dir": "Close Long",
-      "px": 0.366,
-      "sz": 4.0,
-      "pnl": 0.0028,
-      "fee": 0.0008784
+      "coin": "ADA",
+      "inst": "ADA-USDT",
+      "side": "LONG",
+      "timeframe": "1h",
+      "size": 0.07,
+      "entry": 0.1503,
+      "mark": 0.1509,
+      "lev": 5,
+      "margin": 0.2102,
+      "notional": 0.0106,
+      "upnl": 0.0,
+      "upnl_pct": 0.02,
+      "sl": 0.1485,
+      "tp1": 0.1586,
+      "tp2": 0.1586,
+      "tp1_hit": false,
+      "open_ms": 1796094000000
     },
     {
-      "coin": "ATOM",
-      "time": 1794388083742,
-      "dir": "Close Long",
-      "px": 1.413,
-      "sz": 4.0,
-      "pnl": -0.004,
-      "fee": 0.0033912
+      "coin": "ENA",
+      "inst": "ENA-USDT",
+      "side": "LONG",
+      "timeframe": "1h",
+      "size": 0.3,
+      "entry": 0.10892,
+      "mark": 0.10938,
+      "lev": 5,
+      "margin": 0.0653,
+      "notional": 0.0328,
+      "upnl": 0.0001,
+      "upnl_pct": 0.21,
+      "sl": 0.1049,
+      "tp1": 0.11781,
+      "tp2": 0.11781,
+      "tp1_hit": false,
+      "open_ms": 1796094000000
     },
     {
-      "coin": "WLFI",
-      "time": 1794387898826,
-      "dir": "Close Long",
-      "px": 0.04777,
-      "sz": 222.0,
-      "pnl": -0.05994,
-      "fee": 0.006362964
+      "coin": "ZK",
+      "inst": "ZK-USDT",
+      "side": "LONG",
+      "timeframe": "1h",
+      "size": 10.0,
+      "entry": 0.006199,
+      "mark": 0.006175,
+      "lev": 5,
+      "margin": 0.1239,
+      "notional": 0.0617,
+      "upnl": -0.0002,
+      "upnl_pct": -0.19,
+      "sl": 0.006054,
+      "tp1": 0.00671,
+      "tp2": 0.00671,
+      "tp1_hit": false,
+      "open_ms": 1796094000000
     },
     {
-      "coin": "WLFI",
-      "time": 1794386729520,
-      "dir": "Open Long",
-      "px": 0.04804,
-      "sz": 222.0,
-      "pnl": 0.0,
-      "fee": 0.006398928
-    },
-    {
-      "coin": "BIGTIME",
-      "time": 1794386675198,
-      "dir": "Close Short",
-      "px": 0.005221,
-      "sz": 1622.0,
-      "pnl": -0.061636,
-      "fee": 0.0050810772
-    },
-    {
-      "coin": "ATOM",
-      "time": 1794385117056,
-      "dir": "Open Long",
-      "px": 1.414,
-      "sz": 4.0,
-      "pnl": 0.0,
-      "fee": 0.0033936
-    },
-    {
-      "coin": "LTC",
-      "time": 1794384080416,
-      "dir": "Close Short",
-      "px": 50.8,
-      "sz": 0.16,
-      "pnl": -0.0464,
-      "fee": 0.0048768
-    },
-    {
-      "coin": "PUMP",
-      "time": 1794383882000,
-      "dir": "Close Short",
-      "px": 0.003532,
-      "sz": 1000.0,
-      "pnl": -0.042,
-      "fee": 0.0021192
-    },
-    {
-      "coin": "LTC",
-      "time": 1794380564342,
-      "dir": "Open Short",
-      "px": 50.51,
-      "sz": 0.16,
-      "pnl": 0.0,
-      "fee": 0.00484896
-    },
-    {
-      "coin": "FET",
-      "time": 1794380500852,
-      "dir": "Close Long",
-      "px": 0.1461,
-      "sz": 40.0,
-      "pnl": -0.044,
-      "fee": 0.0035064
-    },
-    {
-      "coin": "PUMP",
-      "time": 1794379637634,
-      "dir": "Open Short",
-      "px": 0.00349,
-      "sz": 1000.0,
-      "pnl": 0.0,
-      "fee": 0.002094
-    },
-    {
-      "coin": "BIGTIME",
-      "time": 1794379126746,
-      "dir": "Open Short",
-      "px": 0.005183,
-      "sz": 1622.0,
-      "pnl": 0.0,
-      "fee": 0.0050440956
-    },
-    {
-      "coin": "INJ",
-      "time": 1794377593157,
-      "dir": "Close Long",
-      "px": 8.191,
-      "sz": 0.4,
-      "pnl": -0.058,
-      "fee": 0.00196584
-    },
-    {
-      "coin": "MATIC",
-      "time": 1794377188946,
-      "dir": "Close Long",
-      "px": 0.08848,
-      "sz": 40.0,
-      "pnl": -0.0244,
-      "fee": 0.00212352
-    },
-    {
-      "coin": "MATIC",
-      "time": 1794375755002,
-      "dir": "Close Long",
-      "px": 0.08879,
-      "sz": 40.0,
-      "pnl": -0.012,
-      "fee": 0.00213096
-    },
-    {
-      "coin": "CATI",
-      "time": 1794373712012,
-      "dir": "Open Short",
-      "px": 0.03773,
-      "sz": 40.0,
-      "pnl": 0.0,
-      "fee": 0.00090552
-    },
-    {
-      "coin": "CATI",
-      "time": 1794373712012,
-      "dir": "Open Short",
-      "px": 0.03774,
-      "sz": 120.0,
-      "pnl": 0.0,
-      "fee": 0.00271728
-    },
-    {
-      "coin": "MEGA",
-      "time": 1794373692569,
-      "dir": "Close Long",
-      "px": 0.05014,
-      "sz": 90.0,
-      "pnl": -0.0621,
-      "fee": 0.00270756
-    },
-    {
-      "coin": "MATIC",
-      "time": 1794371435400,
-      "dir": "Open Long",
-      "px": 0.08909,
-      "sz": 80.0,
-      "pnl": 0.0,
-      "fee": 0.00427632
-    },
-    {
-      "coin": "COMP",
-      "time": 1794371409751,
-      "dir": "Close Short",
-      "px": 19.98,
-      "sz": 0.4,
-      "pnl": -0.048,
-      "fee": 0.0047952
-    },
-    {
-      "coin": "MEGA",
-      "time": 1794370839702,
-      "dir": "Open Long",
-      "px": 0.05083,
-      "sz": 90.0,
-      "pnl": 0.0,
-      "fee": 0.00274482
-    },
-    {
-      "coin": "FTM",
-      "time": 1794370802363,
-      "dir": "Close Long",
-      "px": 0.03743,
-      "sz": 162.0,
-      "pnl": -0.05346,
-      "fee": 0.003638196
-    },
-    {
-      "coin": "FTM",
-      "time": 1794370180403,
-      "dir": "Open Long",
-      "px": 0.03776,
-      "sz": 162.0,
-      "pnl": 0.0,
-      "fee": 0.003670272
-    },
-    {
-      "coin": "SNX",
-      "time": 1794370005787,
-      "dir": "Close Long",
-      "px": 0.1636,
-      "sz": 35.0,
-      "pnl": -0.056,
-      "fee": 0.0034356
-    },
-    {
-      "coin": "FET",
-      "time": 1794366932726,
-      "dir": "Open Long",
-      "px": 0.1472,
-      "sz": 40.0,
-      "pnl": 0.0,
-      "fee": 0.0035328
-    },
-    {
-      "coin": "AVAX",
-      "time": 1794365910820,
-      "dir": "Close Long",
-      "px": 8.459,
-      "sz": 0.8,
-      "pnl": -0.0656,
-      "fee": 0.00406032
-    },
-    {
-      "coin": "SNX",
-      "time": 1794365250457,
-      "dir": "Open Long",
-      "px": 0.1652,
-      "sz": 35.0,
-      "pnl": 0.0,
-      "fee": 0.0034692
-    },
-    {
-      "coin": "POLYX",
-      "time": 1794365220584,
-      "dir": "Close Long",
-      "px": 0.03046,
-      "sz": 236.0,
-      "pnl": -0.06372,
-      "fee": 0.004313136
-    },
-    {
-      "coin": "INJ",
-      "time": 1794365131765,
-      "dir": "Open Long",
-      "px": 8.336,
-      "sz": 0.4,
-      "pnl": 0.0,
-      "fee": 0.00200064
+      "coin": "SAGA",
+      "inst": "SAGA-USDT",
+      "side": "LONG",
+      "timeframe": "1h",
+      "size": 74.0,
+      "entry": 0.014,
+      "mark": 0.01408,
+      "lev": 5,
+      "margin": 0.2068,
+      "notional": 1.0419,
+      "upnl": 0.0059,
+      "upnl_pct": 2.86,
+      "sl": 0.0138,
+      "tp1": 0.01451,
+      "tp2": 0.01451,
+      "tp1_hit": false,
+      "open_ms": 1796094000000
     }
   ],
+  "orders": [
+    {
+      "coin": "SOL",
+      "kind": "tp",
+      "side": "sell",
+      "type": "limit",
+      "px": 76.39,
+      "size": 0.01,
+      "reduce_only": true
+    },
+    {
+      "coin": "SOL",
+      "kind": "sl",
+      "side": "sell",
+      "type": "tpsl",
+      "px": 71.9026,
+      "size": 0.01,
+      "reduce_only": true
+    },
+    {
+      "coin": "ADA",
+      "kind": "tp",
+      "side": "sell",
+      "type": "limit",
+      "px": 0.1586,
+      "size": 0.07,
+      "reduce_only": true
+    },
+    {
+      "coin": "ADA",
+      "kind": "sl",
+      "side": "sell",
+      "type": "tpsl",
+      "px": 0.1485,
+      "size": 0.07,
+      "reduce_only": true
+    },
+    {
+      "coin": "ENA",
+      "kind": "tp",
+      "side": "sell",
+      "type": "limit",
+      "px": 0.11781,
+      "size": 0.3,
+      "reduce_only": true
+    },
+    {
+      "coin": "ENA",
+      "kind": "sl",
+      "side": "sell",
+      "type": "tpsl",
+      "px": 0.1049,
+      "size": 0.3,
+      "reduce_only": true
+    },
+    {
+      "coin": "ZK",
+      "kind": "tp",
+      "side": "sell",
+      "type": "limit",
+      "px": 0.00671,
+      "size": 10.0,
+      "reduce_only": true
+    },
+    {
+      "coin": "ZK",
+      "kind": "sl",
+      "side": "sell",
+      "type": "tpsl",
+      "px": 0.006054,
+      "size": 10.0,
+      "reduce_only": true
+    },
+    {
+      "coin": "SAGA",
+      "kind": "tp",
+      "side": "sell",
+      "type": "limit",
+      "px": 0.01451,
+      "size": 74.0,
+      "reduce_only": true
+    },
+    {
+      "coin": "SAGA",
+      "kind": "sl",
+      "side": "sell",
+      "type": "tpsl",
+      "px": 0.0138,
+      "size": 74.0,
+      "reduce_only": true
+    }
+  ],
+  "fills": [],
   "stats": {
     "today": {
       "wins": 0,
       "losses": 0,
-      "total_r": 0,
+      "total_r": 0.0,
       "trades": 0,
-      "day": "2026-11-12"
+      "day": "2026-12-01"
     },
     "week": {
-      "wins": 6,
-      "losses": 31,
-      "total_r": -19.27,
-      "trades": 37,
-      "week": "2026-W46"
+      "wins": 0,
+      "losses": 0,
+      "total_r": 0.0,
+      "trades": 0,
+      "week": "2026-W49"
     },
     "month": {
-      "wins": 6,
-      "losses": 31,
-      "total_r": -19.27,
-      "trades": 37,
-      "month": "2026-11"
+      "wins": 0,
+      "losses": 0,
+      "total_r": 0.0,
+      "trades": 0,
+      "month": "2026-12"
     },
     "all_time": {
-      "wins": 6,
-      "losses": 31,
-      "total_r": -19.27,
-      "trades": 37
+      "wins": 0,
+      "losses": 0,
+      "total_r": 0.0,
+      "trades": 0
     },
-    "feed_start": "2026-11-10"
+    "feed_start": "2026-12-01"
   },
-  "closed": [
-    {
-      "coin": "MON",
-      "close_ms": 1794291240000,
-      "r": -0.9024,
-      "pnl": -0.0592,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "PIXEL",
-      "close_ms": 1794291300000,
-      "r": -0.7152,
-      "pnl": -0.0469,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "PENGU",
-      "close_ms": 1794317084482,
-      "r": -0.75,
-      "pnl": -0.0492,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "AVNT",
-      "close_ms": 1794317084482,
-      "r": -0.7073,
-      "pnl": -0.0464,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "DASH",
-      "close_ms": 1794317084482,
-      "r": -0.686,
-      "pnl": -0.045,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "NIL",
-      "close_ms": 1794317160000,
-      "r": 0.1674,
-      "pnl": 0.011,
-      "win": true,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "IO",
-      "close_ms": 1794317340000,
-      "r": -0.5183,
-      "pnl": -0.034,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "SUPER",
-      "close_ms": 1794317460000,
-      "r": -1.193,
-      "pnl": -0.0783,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "ADA",
-      "close_ms": 1794321360000,
-      "r": -0.6585,
-      "pnl": -0.0432,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "BCH",
-      "close_ms": 1794321360000,
-      "r": -0.7409,
-      "pnl": -0.0486,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "BSV",
-      "close_ms": 1794321360000,
-      "r": -0.7927,
-      "pnl": -0.052,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "BANANA",
-      "close_ms": 1794321420000,
-      "r": -1.1936,
-      "pnl": -0.0783,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "CAKE",
-      "close_ms": 1794359100937,
-      "r": -0.5732,
-      "pnl": -0.0376,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "AAVE",
-      "close_ms": 1794359160000,
-      "r": 1.2012,
-      "pnl": 0.0788,
-      "win": true,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "ALGO",
-      "close_ms": 1794359160000,
-      "r": 1.7439,
-      "pnl": 0.1144,
-      "win": true,
-      "reason": "TP2 hit"
-    },
-    {
-      "coin": "LINK",
-      "close_ms": 1794359160000,
-      "r": 1.1707,
-      "pnl": 0.0768,
-      "win": true,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "CHIP",
-      "close_ms": 1794361080000,
-      "r": -1.029,
-      "pnl": -0.0675,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "TIA",
-      "close_ms": 1794364704406,
-      "r": -0.8232,
-      "pnl": -0.054,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "ZRO",
-      "close_ms": 1794364704406,
-      "r": -0.4817,
-      "pnl": -0.0316,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "ATOM",
-      "close_ms": 1794364704406,
-      "r": -0.9909,
-      "pnl": -0.065,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "NEAR",
-      "close_ms": 1794364704406,
-      "r": -0.7012,
-      "pnl": -0.046,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "POLYX",
-      "close_ms": 1794365220000,
-      "r": -0.9713,
-      "pnl": -0.0637,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "AVAX",
-      "close_ms": 1794365940000,
-      "r": -1.0,
-      "pnl": -0.0656,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "SNX",
-      "close_ms": 1794370146614,
-      "r": -0.8537,
-      "pnl": -0.056,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "S",
-      "close_ms": 1794370800000,
-      "r": -0.8149,
-      "pnl": -0.0535,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "COMP",
-      "close_ms": 1794371400000,
-      "r": -0.7317,
-      "pnl": -0.048,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "MEGA",
-      "close_ms": 1794373680000,
-      "r": -0.9466,
-      "pnl": -0.0621,
-      "win": false,
-      "reason": "Position closed (fill not observed)"
-    },
-    {
-      "coin": "POL",
-      "close_ms": 1794377160000,
-      "r": -0.5549,
-      "pnl": -0.0364,
-      "win": false,
-      "reason": "Position closed (fill not observed)",
-      "recorded_ms": 1794377160000,
-      "tp1_frac": 0.0,
-      "tp1_full": false,
-      "tp1_full_reason": ""
-    },
-    {
-      "coin": "INJ",
-      "close_ms": 1794379098757,
-      "r": -0.8841,
-      "pnl": -0.058,
-      "win": false,
-      "reason": "Position closed (fill not observed)",
-      "recorded_ms": 1794379098757,
-      "tp1_frac": 0.0,
-      "tp1_full": false,
-      "tp1_full_reason": ""
-    },
-    {
-      "coin": "FET",
-      "close_ms": 1794380520000,
-      "r": -0.6707,
-      "pnl": -0.044,
-      "win": false,
-      "reason": "Position closed (fill not observed)",
-      "recorded_ms": 1794380520000,
-      "tp1_frac": 0.0,
-      "tp1_full": false,
-      "tp1_full_reason": ""
-    },
-    {
-      "coin": "PUMP",
-      "close_ms": 1794383880000,
-      "r": -0.6402,
-      "pnl": -0.042,
-      "win": false,
-      "reason": "Position closed (fill not observed)",
-      "recorded_ms": 1794383880000,
-      "tp1_frac": 0.0,
-      "tp1_full": false,
-      "tp1_full_reason": ""
-    },
-    {
-      "coin": "LTC",
-      "close_ms": 1794384120000,
-      "r": -0.7073,
-      "pnl": -0.0464,
-      "win": false,
-      "reason": "Position closed (fill not observed)",
-      "recorded_ms": 1794384120000,
-      "tp1_frac": 0.0,
-      "tp1_full": false,
-      "tp1_full_reason": ""
-    },
-    {
-      "coin": "BIGTIME",
-      "close_ms": 1794386700000,
-      "r": -0.9396,
-      "pnl": -0.0616,
-      "win": false,
-      "reason": "Position closed (fill not observed)",
-      "recorded_ms": 1794386700000,
-      "tp1_frac": 0.0,
-      "tp1_full": false,
-      "tp1_full_reason": ""
-    },
-    {
-      "coin": "WLFI",
-      "close_ms": 1794387900000,
-      "r": -0.9137,
-      "pnl": -0.0599,
-      "win": false,
-      "reason": "Position closed (fill not observed)",
-      "recorded_ms": 1794387900000,
-      "tp1_frac": 0.0,
-      "tp1_full": false,
-      "tp1_full_reason": ""
-    },
-    {
-      "coin": "ATOM",
-      "close_ms": 1794388083742,
-      "r": -0.061,
-      "pnl": -0.004,
-      "win": false,
-      "reason": "Manual close (bot stopped)",
-      "recorded_ms": 1794388083742,
-      "tp1_frac": 0.0,
-      "tp1_full": false,
-      "tp1_full_reason": ""
-    },
-    {
-      "coin": "SPX",
-      "close_ms": 1794388085827,
-      "r": 0.0427,
-      "pnl": 0.0028,
-      "win": true,
-      "reason": "Manual close (bot stopped)",
-      "recorded_ms": 1794388085827,
-      "tp1_frac": 0.0,
-      "tp1_full": false,
-      "tp1_full_reason": ""
-    },
-    {
-      "coin": "CATI",
-      "close_ms": 1794388104711,
-      "r": 0.5549,
-      "pnl": 0.0364,
-      "win": true,
-      "reason": "Manual close (bot stopped)",
-      "recorded_ms": 1794388104711,
-      "tp1_frac": 0.0,
-      "tp1_full": false,
-      "tp1_full_reason": ""
-    }
-  ],
+  "closed": [],
   "closed_r_base": 0.0,
   "universe": {
     "tradable": 153,
@@ -811,11 +391,13 @@
     ]
   },
   "bot": {
-    "risk_pct": 0.01,
+    "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
+    "risk_pct": 0.015,
     "max_open": 6,
     "max_margin": 0.95,
     "fee_taker": 0.0006,
-    "live_start_ms": 1794286410000,
-    "feed_start": "2026-11-10"
-  }
+    "live_start_ms": 1796144279000,
+    "feed_start": "2026-12-01"
+  },
+  "foreign_positions": []
 }
