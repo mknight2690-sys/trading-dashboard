@@ -1,91 +1,15 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796163406545,
-  "updated_at": "2026-12-01T22:16:46Z",
+  "updated_at_ms": 1796165492150,
+  "updated_at": "2026-12-01T22:51:32Z",
   "account": {
-    "equity": 1.0231,
-    "withdrawable": 0.0279,
-    "used_margin": 1.0282,
-    "notional": 3.2432
+    "equity": 0.9935,
+    "withdrawable": 0.5159,
+    "used_margin": 0.4821,
+    "notional": 2.3799
   },
   "positions": [
-    {
-      "coin": "SOL",
-      "inst": "SOL-USDT",
-      "side": "LONG",
-      "timeframe": "1h",
-      "size": 0.01,
-      "entry": 73.37,
-      "mark": 73.06,
-      "lev": 5,
-      "margin": 0.1467,
-      "notional": 0.7306,
-      "upnl": -0.0031,
-      "upnl_pct": -2.11,
-      "sl": 71.9026,
-      "tp1": 76.39,
-      "tp2": 76.39,
-      "tp1_hit": false,
-      "open_ms": 1796137200000
-    },
-    {
-      "coin": "ADA",
-      "inst": "ADA-USDT",
-      "side": "LONG",
-      "timeframe": "1h",
-      "size": 0.07,
-      "entry": 0.1503,
-      "mark": 0.1494,
-      "lev": 5,
-      "margin": 0.2102,
-      "notional": 0.0105,
-      "upnl": -0.0001,
-      "upnl_pct": -0.03,
-      "sl": 0.1485,
-      "tp1": 0.1586,
-      "tp2": 0.1586,
-      "tp1_hit": false,
-      "open_ms": 1796094000000
-    },
-    {
-      "coin": "ENA",
-      "inst": "ENA-USDT",
-      "side": "LONG",
-      "timeframe": "1h",
-      "size": 0.3,
-      "entry": 0.10892,
-      "mark": 0.1066,
-      "lev": 5,
-      "margin": 0.0653,
-      "notional": 0.032,
-      "upnl": -0.0007,
-      "upnl_pct": -1.07,
-      "sl": 0.1049,
-      "tp1": 0.11781,
-      "tp2": 0.11781,
-      "tp1_hit": false,
-      "open_ms": 1796094000000
-    },
-    {
-      "coin": "ZK",
-      "inst": "ZK-USDT",
-      "side": "LONG",
-      "timeframe": "1h",
-      "size": 10.0,
-      "entry": 0.006199,
-      "mark": 0.006091,
-      "lev": 5,
-      "margin": 0.1239,
-      "notional": 0.0609,
-      "upnl": -0.0011,
-      "upnl_pct": -0.87,
-      "sl": 0.006054,
-      "tp1": 0.00671,
-      "tp2": 0.00671,
-      "tp1_hit": false,
-      "open_ms": 1796094000000
-    },
     {
       "coin": "SAGA",
       "inst": "SAGA-USDT",
@@ -93,12 +17,12 @@
       "timeframe": "1h",
       "size": 74.0,
       "entry": 0.014,
-      "mark": 0.01397,
+      "mark": 0.01384,
       "lev": 5,
       "margin": 0.2068,
-      "notional": 1.0338,
-      "upnl": -0.0022,
-      "upnl_pct": -1.07,
+      "notional": 1.0242,
+      "upnl": -0.0118,
+      "upnl_pct": -5.73,
       "sl": 0.0138,
       "tp1": 0.01451,
       "tp2": 0.01451,
@@ -112,12 +36,12 @@
       "timeframe": "1h",
       "size": 1.0,
       "entry": 0.4012,
-      "mark": 0.399,
+      "mark": 0.3943,
       "lev": 5,
       "margin": 0.08,
-      "notional": 0.399,
-      "upnl": -0.0022,
-      "upnl_pct": -2.75,
+      "notional": 0.3943,
+      "upnl": -0.0069,
+      "upnl_pct": -8.62,
       "sl": 0.3904,
       "tp1": 0.4233,
       "tp2": 0.4233,
@@ -131,12 +55,12 @@
       "timeframe": "1h",
       "size": 35.0,
       "entry": 0.0279,
-      "mark": 0.0279,
+      "mark": 0.02747,
       "lev": 5,
       "margin": 0.1953,
-      "notional": 0.9765,
-      "upnl": -0.0,
-      "upnl_pct": -0.0,
+      "notional": 0.9615,
+      "upnl": 0.015,
+      "upnl_pct": 7.71,
       "sl": 0.02833,
       "tp1": 0.02701,
       "tp2": 0.02701,
@@ -145,78 +69,6 @@
     }
   ],
   "orders": [
-    {
-      "coin": "SOL",
-      "kind": "tp",
-      "side": "sell",
-      "type": "limit",
-      "px": 76.39,
-      "size": 0.01,
-      "reduce_only": true
-    },
-    {
-      "coin": "SOL",
-      "kind": "sl",
-      "side": "sell",
-      "type": "tpsl",
-      "px": 71.9026,
-      "size": 0.01,
-      "reduce_only": true
-    },
-    {
-      "coin": "ADA",
-      "kind": "tp",
-      "side": "sell",
-      "type": "limit",
-      "px": 0.1586,
-      "size": 0.07,
-      "reduce_only": true
-    },
-    {
-      "coin": "ADA",
-      "kind": "sl",
-      "side": "sell",
-      "type": "tpsl",
-      "px": 0.1485,
-      "size": 0.07,
-      "reduce_only": true
-    },
-    {
-      "coin": "ENA",
-      "kind": "tp",
-      "side": "sell",
-      "type": "limit",
-      "px": 0.11781,
-      "size": 0.3,
-      "reduce_only": true
-    },
-    {
-      "coin": "ENA",
-      "kind": "sl",
-      "side": "sell",
-      "type": "tpsl",
-      "px": 0.1049,
-      "size": 0.3,
-      "reduce_only": true
-    },
-    {
-      "coin": "ZK",
-      "kind": "tp",
-      "side": "sell",
-      "type": "limit",
-      "px": 0.00671,
-      "size": 10.0,
-      "reduce_only": true
-    },
-    {
-      "coin": "ZK",
-      "kind": "sl",
-      "side": "sell",
-      "type": "tpsl",
-      "px": 0.006054,
-      "size": 10.0,
-      "reduce_only": true
-    },
     {
       "coin": "SAGA",
       "kind": "tp",
@@ -297,13 +149,46 @@
     },
     "all_time": {
       "wins": 0,
-      "losses": 0,
-      "total_r": 0.0,
-      "trades": 0
+      "losses": 4,
+      "total_r": -4.5144,
+      "trades": 4
     },
     "feed_start": "2026-12-01"
   },
-  "closed": [],
+  "closed": [
+    {
+      "coin": "ADA",
+      "close_ms": 0,
+      "r": -1.228,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "ENA",
+      "close_ms": 0,
+      "r": -1.0628,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "ZK",
+      "close_ms": 0,
+      "r": -1.3426,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "SOL",
+      "close_ms": 0,
+      "r": -0.881,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    }
+  ],
   "closed_r_base": 0.0,
   "universe": {
     "tradable": 153,
@@ -470,7 +355,7 @@
     "max_open": 6,
     "max_margin": 0.95,
     "fee_taker": 0.0006,
-    "live_start_ms": 1796144279000,
+    "live_start_ms": 1796149799000,
     "feed_start": "2026-12-01"
   },
   "foreign_positions": [
