@@ -1,129 +1,16 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796188648620,
-  "updated_at": "2026-12-02T05:17:28Z",
+  "updated_at_ms": 1796202903736,
+  "updated_at": "2026-12-02T09:15:03Z",
   "account": {
-    "equity": 0.955,
-    "withdrawable": 0.5088,
-    "used_margin": 0.4557,
-    "notional": 10.6117
+    "equity": 0.9455,
+    "withdrawable": 0.9455,
+    "used_margin": 0.0,
+    "notional": 0.0
   },
-  "positions": [
-    {
-      "coin": "UMA",
-      "inst": "UMA-USDT",
-      "side": "SHORT",
-      "timeframe": "1h",
-      "size": 42.0,
-      "entry": 0.229,
-      "mark": 0.2291,
-      "lev": 5,
-      "margin": 0.1927,
-      "notional": 9.6222,
-      "upnl": -0.0042,
-      "upnl_pct": -2.18,
-      "sl": 0.2304,
-      "tp1": 0.2219,
-      "tp2": 0.2219,
-      "tp1_hit": false,
-      "open_ms": 1796166000000
-    },
-    {
-      "coin": "GRASS",
-      "inst": "GRASS-USDT",
-      "side": "SHORT",
-      "timeframe": "1h",
-      "size": 0.1,
-      "entry": 0.3674,
-      "mark": 0.3709,
-      "lev": 5,
-      "margin": 0.0735,
-      "notional": 0.0371,
-      "upnl": -0.0004,
-      "upnl_pct": -0.48,
-      "sl": 0.3777,
-      "tp1": 0.3465,
-      "tp2": 0.3465,
-      "tp1_hit": false,
-      "open_ms": 1796176800000
-    },
-    {
-      "coin": "MINA",
-      "inst": "MINA-USDT",
-      "side": "SHORT",
-      "timeframe": "1h",
-      "size": 23.0,
-      "entry": 0.04117,
-      "mark": 0.04141,
-      "lev": 5,
-      "margin": 0.1895,
-      "notional": 0.9524,
-      "upnl": -0.0055,
-      "upnl_pct": -2.91,
-      "sl": 0.04179,
-      "tp1": 0.03989,
-      "tp2": 0.03989,
-      "tp1_hit": false,
-      "open_ms": 1796166000000
-    }
-  ],
-  "orders": [
-    {
-      "coin": "UMA",
-      "kind": "tp",
-      "side": "buy",
-      "type": "limit",
-      "px": 0.2219,
-      "size": 42.0,
-      "reduce_only": true
-    },
-    {
-      "coin": "UMA",
-      "kind": "sl",
-      "side": "buy",
-      "type": "tpsl",
-      "px": 0.2304,
-      "size": 42.0,
-      "reduce_only": true
-    },
-    {
-      "coin": "GRASS",
-      "kind": "tp",
-      "side": "buy",
-      "type": "limit",
-      "px": 0.3465,
-      "size": 0.1,
-      "reduce_only": true
-    },
-    {
-      "coin": "GRASS",
-      "kind": "sl",
-      "side": "buy",
-      "type": "tpsl",
-      "px": 0.3777,
-      "size": 0.1,
-      "reduce_only": true
-    },
-    {
-      "coin": "MINA",
-      "kind": "tp",
-      "side": "buy",
-      "type": "limit",
-      "px": 0.03989,
-      "size": 23.0,
-      "reduce_only": true
-    },
-    {
-      "coin": "MINA",
-      "kind": "sl",
-      "side": "buy",
-      "type": "tpsl",
-      "px": 0.04179,
-      "size": 23.0,
-      "reduce_only": true
-    }
-  ],
+  "positions": [],
+  "orders": [],
   "fills": [],
   "stats": {
     "today": {
@@ -149,9 +36,9 @@
     },
     "all_time": {
       "wins": 1,
-      "losses": 9,
-      "total_r": -7.3072,
-      "trades": 10
+      "losses": 12,
+      "total_r": -8.9634,
+      "trades": 13
     },
     "feed_start": "2026-12-01"
   },
@@ -232,6 +119,30 @@
       "coin": "PONS",
       "close_ms": 0,
       "r": -0.1835,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "MINA",
+      "close_ms": 0,
+      "r": -0.2059,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "UMA",
+      "close_ms": 0,
+      "r": -0.6237,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "GRASS",
+      "close_ms": 0,
+      "r": -0.8266,
       "pnl": 0.0,
       "win": false,
       "reason": "close"
@@ -403,7 +314,7 @@
     "max_open": 6,
     "max_margin": 0.95,
     "fee_taker": 0.0006,
-    "live_start_ms": 1796179285000,
+    "live_start_ms": null,
     "feed_start": "2026-12-01"
   },
   "foreign_positions": []
