@@ -1,55 +1,16 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796244183772,
-  "updated_at": "2026-12-02T20:43:03Z",
+  "updated_at_ms": 1796245128409,
+  "updated_at": "2026-12-02T20:58:48Z",
   "account": {
-    "equity": 0.9149,
-    "withdrawable": 0.8017,
-    "used_margin": 0.1119,
-    "notional": 5.585
+    "equity": 0.9133,
+    "withdrawable": 0.9133,
+    "used_margin": 0.0,
+    "notional": 0.0
   },
-  "positions": [
-    {
-      "coin": "ETC",
-      "inst": "ETC-USDT",
-      "side": "SHORT",
-      "timeframe": "1h",
-      "size": 1.0,
-      "entry": 5.595,
-      "mark": 5.585,
-      "lev": 5,
-      "margin": 0.1119,
-      "notional": 5.585,
-      "upnl": 0.01,
-      "upnl_pct": 8.93,
-      "sl": 5.595,
-      "tp1": 5.42,
-      "tp2": 5.42,
-      "tp1_hit": false,
-      "open_ms": 1796205600000
-    }
-  ],
-  "orders": [
-    {
-      "coin": "ETC",
-      "kind": "tp",
-      "side": "buy",
-      "type": "limit",
-      "px": 5.42,
-      "size": 1.0,
-      "reduce_only": true
-    },
-    {
-      "coin": "ETC",
-      "kind": "sl",
-      "side": "buy",
-      "type": "tpsl",
-      "px": 5.595,
-      "size": 1.0,
-      "reduce_only": true
-    }
-  ],
+  "positions": [],
+  "orders": [],
   "fills": [],
   "stats": {
     "today": {
@@ -75,9 +36,9 @@
     },
     "all_time": {
       "wins": 1,
-      "losses": 15,
-      "total_r": -11.4163,
-      "trades": 16
+      "losses": 16,
+      "total_r": -11.5095,
+      "trades": 17
     },
     "feed_start": "2026-12-01"
   },
@@ -206,6 +167,14 @@
       "coin": "ZETA",
       "close_ms": 0,
       "r": -1.5085,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "ETC",
+      "close_ms": 0,
+      "r": -0.0932,
       "pnl": 0.0,
       "win": false,
       "reason": "close"
@@ -377,7 +346,7 @@
     "max_open": 6,
     "max_margin": 0.95,
     "fee_taker": 0.0006,
-    "live_start_ms": 1796211124000,
+    "live_start_ms": null,
     "feed_start": "2026-12-01"
   },
   "foreign_positions": []
