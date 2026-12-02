@@ -1,16 +1,129 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796202903736,
-  "updated_at": "2026-12-02T09:15:03Z",
+  "updated_at_ms": 1796211142263,
+  "updated_at": "2026-12-02T11:32:22Z",
   "account": {
-    "equity": 0.9455,
-    "withdrawable": 0.9455,
-    "used_margin": 0.0,
-    "notional": 0.0
+    "equity": 0.944,
+    "withdrawable": 0.4692,
+    "used_margin": 0.4749,
+    "notional": 14.3604
   },
-  "positions": [],
-  "orders": [],
+  "positions": [
+    {
+      "coin": "ILV",
+      "inst": "ILV-USDT",
+      "side": "SHORT",
+      "timeframe": "1h",
+      "size": 4.0,
+      "entry": 2.19,
+      "mark": 2.19,
+      "lev": 5,
+      "margin": 0.1754,
+      "notional": 8.76,
+      "upnl": -0.0,
+      "upnl_pct": -0.0,
+      "sl": 2.223,
+      "tp1": 2.122,
+      "tp2": 2.122,
+      "tp1_hit": false,
+      "open_ms": 1796205600000
+    },
+    {
+      "coin": "ETC",
+      "inst": "ETC-USDT",
+      "side": "SHORT",
+      "timeframe": "1h",
+      "size": 1.0,
+      "entry": 5.595,
+      "mark": 5.591,
+      "lev": 5,
+      "margin": 0.1119,
+      "notional": 5.591,
+      "upnl": 0.004,
+      "upnl_pct": 3.57,
+      "sl": 5.679,
+      "tp1": 5.42,
+      "tp2": 5.42,
+      "tp1_hit": false,
+      "open_ms": 1796205600000
+    },
+    {
+      "coin": "XRP",
+      "inst": "XRP-USDT",
+      "side": "SHORT",
+      "timeframe": "1h",
+      "size": 0.01,
+      "entry": 0.9389,
+      "mark": 0.9389,
+      "lev": 5,
+      "margin": 0.1875,
+      "notional": 0.0094,
+      "upnl": -0.0,
+      "upnl_pct": -0.0,
+      "sl": 0.953,
+      "tp1": 0.9096,
+      "tp2": 0.9096,
+      "tp1_hit": false,
+      "open_ms": 1796205600000
+    }
+  ],
+  "orders": [
+    {
+      "coin": "ILV",
+      "kind": "tp",
+      "side": "buy",
+      "type": "limit",
+      "px": 2.122,
+      "size": 4.0,
+      "reduce_only": true
+    },
+    {
+      "coin": "ILV",
+      "kind": "sl",
+      "side": "buy",
+      "type": "tpsl",
+      "px": 2.223,
+      "size": 4.0,
+      "reduce_only": true
+    },
+    {
+      "coin": "ETC",
+      "kind": "tp",
+      "side": "buy",
+      "type": "limit",
+      "px": 5.42,
+      "size": 1.0,
+      "reduce_only": true
+    },
+    {
+      "coin": "ETC",
+      "kind": "sl",
+      "side": "buy",
+      "type": "tpsl",
+      "px": 5.679,
+      "size": 1.0,
+      "reduce_only": true
+    },
+    {
+      "coin": "XRP",
+      "kind": "tp",
+      "side": "buy",
+      "type": "limit",
+      "px": 0.9096,
+      "size": 0.01,
+      "reduce_only": true
+    },
+    {
+      "coin": "XRP",
+      "kind": "sl",
+      "side": "buy",
+      "type": "tpsl",
+      "px": 0.953,
+      "size": 0.01,
+      "reduce_only": true
+    }
+  ],
   "fills": [],
   "stats": {
     "today": {
@@ -314,7 +427,7 @@
     "max_open": 6,
     "max_margin": 0.95,
     "fee_taker": 0.0006,
-    "live_start_ms": null,
+    "live_start_ms": 1796211007000,
     "feed_start": "2026-12-01"
   },
   "foreign_positions": []
