@@ -1,13 +1,13 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796222642350,
-  "updated_at": "2026-12-02T14:44:02Z",
+  "updated_at_ms": 1796223647508,
+  "updated_at": "2026-12-02T15:00:47Z",
   "account": {
-    "equity": 0.934,
-    "withdrawable": 0.6547,
-    "used_margin": 0.278,
-    "notional": 5.5858
+    "equity": 0.9215,
+    "withdrawable": 0.8017,
+    "used_margin": 0.1119,
+    "notional": 5.517
   },
   "positions": [
     {
@@ -17,36 +17,17 @@
       "timeframe": "1h",
       "size": 1.0,
       "entry": 5.595,
-      "mark": 5.502,
+      "mark": 5.517,
       "lev": 5,
       "margin": 0.1119,
-      "notional": 5.502,
-      "upnl": 0.093,
-      "upnl_pct": 83.08,
+      "notional": 5.517,
+      "upnl": 0.078,
+      "upnl_pct": 69.68,
       "sl": 5.595,
       "tp1": 5.42,
       "tp2": 5.42,
       "tp1_hit": false,
       "open_ms": 1796205600000
-    },
-    {
-      "coin": "ZETA",
-      "inst": "ZETA-USDT",
-      "side": "SHORT",
-      "timeframe": "1h",
-      "size": 3.0,
-      "entry": 0.02763,
-      "mark": 0.02793,
-      "lev": 5,
-      "margin": 0.166,
-      "notional": 0.0838,
-      "upnl": -0.0009,
-      "upnl_pct": -0.54,
-      "sl": 0.02806,
-      "tp1": 0.02673,
-      "tp2": 0.02673,
-      "tp1_hit": false,
-      "open_ms": 1796209200000
     }
   ],
   "orders": [
@@ -66,24 +47,6 @@
       "type": "tpsl",
       "px": 5.595,
       "size": 1.0,
-      "reduce_only": true
-    },
-    {
-      "coin": "ZETA",
-      "kind": "tp",
-      "side": "buy",
-      "type": "limit",
-      "px": 0.02673,
-      "size": 3.0,
-      "reduce_only": true
-    },
-    {
-      "coin": "ZETA",
-      "kind": "sl",
-      "side": "buy",
-      "type": "tpsl",
-      "px": 0.02806,
-      "size": 3.0,
       "reduce_only": true
     }
   ],
@@ -112,9 +75,9 @@
     },
     "all_time": {
       "wins": 1,
-      "losses": 14,
-      "total_r": -9.9078,
-      "trades": 15
+      "losses": 15,
+      "total_r": -11.4163,
+      "trades": 16
     },
     "feed_start": "2026-12-01"
   },
@@ -235,6 +198,14 @@
       "coin": "ILV",
       "close_ms": 0,
       "r": -0.6384,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "ZETA",
+      "close_ms": 0,
+      "r": -1.5085,
       "pnl": 0.0,
       "win": false,
       "reason": "close"
