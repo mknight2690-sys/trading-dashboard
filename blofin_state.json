@@ -1,13 +1,13 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796213593958,
-  "updated_at": "2026-12-02T12:13:13Z",
+  "updated_at_ms": 1796213857427,
+  "updated_at": "2026-12-02T12:17:37Z",
   "account": {
-    "equity": 0.9368,
-    "withdrawable": 0.4693,
-    "used_margin": 0.4749,
-    "notional": 14.4194
+    "equity": 0.9345,
+    "withdrawable": 0.4872,
+    "used_margin": 0.4534,
+    "notional": 14.4879
   },
   "positions": [
     {
@@ -17,12 +17,12 @@
       "timeframe": "1h",
       "size": 4.0,
       "entry": 2.19,
-      "mark": 2.205,
+      "mark": 2.203,
       "lev": 5,
       "margin": 0.1754,
-      "notional": 8.82,
-      "upnl": -0.06,
-      "upnl_pct": -34.2,
+      "notional": 8.812,
+      "upnl": -0.052,
+      "upnl_pct": -29.64,
       "sl": 2.223,
       "tp1": 2.122,
       "tp2": 2.122,
@@ -36,12 +36,12 @@
       "timeframe": "1h",
       "size": 1.0,
       "entry": 5.595,
-      "mark": 5.59,
+      "mark": 5.593,
       "lev": 5,
       "margin": 0.1119,
-      "notional": 5.59,
-      "upnl": 0.005,
-      "upnl_pct": 4.47,
+      "notional": 5.593,
+      "upnl": 0.002,
+      "upnl_pct": 1.79,
       "sl": 5.679,
       "tp1": 5.42,
       "tp2": 5.42,
@@ -49,23 +49,23 @@
       "open_ms": 1796205600000
     },
     {
-      "coin": "XRP",
-      "inst": "XRP-USDT",
+      "coin": "ZETA",
+      "inst": "ZETA-USDT",
       "side": "SHORT",
       "timeframe": "1h",
-      "size": 0.01,
-      "entry": 0.9389,
-      "mark": 0.9412,
+      "size": 3.0,
+      "entry": 0.02763,
+      "mark": 0.02763,
       "lev": 5,
-      "margin": 0.1875,
-      "notional": 0.0094,
+      "margin": 0.166,
+      "notional": 0.0829,
       "upnl": -0.0,
-      "upnl_pct": -0.01,
-      "sl": 0.953,
-      "tp1": 0.9096,
-      "tp2": 0.9096,
+      "upnl_pct": -0.0,
+      "sl": 0.02806,
+      "tp1": 0.02673,
+      "tp2": 0.02673,
       "tp1_hit": false,
-      "open_ms": 1796205600000
+      "open_ms": 1796209200000
     }
   ],
   "orders": [
@@ -106,21 +106,21 @@
       "reduce_only": true
     },
     {
-      "coin": "XRP",
+      "coin": "ZETA",
       "kind": "tp",
       "side": "buy",
       "type": "limit",
-      "px": 0.9096,
-      "size": 0.01,
+      "px": 0.02673,
+      "size": 3.0,
       "reduce_only": true
     },
     {
-      "coin": "XRP",
+      "coin": "ZETA",
       "kind": "sl",
       "side": "buy",
       "type": "tpsl",
-      "px": 0.953,
-      "size": 0.01,
+      "px": 0.02806,
+      "size": 3.0,
       "reduce_only": true
     }
   ],
@@ -149,9 +149,9 @@
     },
     "all_time": {
       "wins": 1,
-      "losses": 12,
-      "total_r": -8.9634,
-      "trades": 13
+      "losses": 13,
+      "total_r": -9.2694,
+      "trades": 14
     },
     "feed_start": "2026-12-01"
   },
@@ -256,6 +256,14 @@
       "coin": "GRASS",
       "close_ms": 0,
       "r": -0.8266,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "XRP",
+      "close_ms": 0,
+      "r": -0.306,
       "pnl": 0.0,
       "win": false,
       "reason": "close"
