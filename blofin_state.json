@@ -1,13 +1,13 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796237880528,
-  "updated_at": "2026-12-02T18:58:00Z",
+  "updated_at_ms": 1796238858940,
+  "updated_at": "2026-12-02T19:14:18Z",
   "account": {
-    "equity": 0.9204,
+    "equity": 0.9194,
     "withdrawable": 0.8017,
     "used_margin": 0.1119,
-    "notional": 5.529
+    "notional": 5.534
   },
   "positions": [
     {
@@ -17,12 +17,12 @@
       "timeframe": "1h",
       "size": 1.0,
       "entry": 5.595,
-      "mark": 5.529,
+      "mark": 5.534,
       "lev": 5,
       "margin": 0.1119,
-      "notional": 5.529,
-      "upnl": 0.066,
-      "upnl_pct": 58.96,
+      "notional": 5.534,
+      "upnl": 0.061,
+      "upnl_pct": 54.49,
       "sl": 5.595,
       "tp1": 5.42,
       "tp2": 5.42,
