@@ -1,34 +1,15 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796213857427,
-  "updated_at": "2026-12-02T12:17:37Z",
+  "updated_at_ms": 1796214505332,
+  "updated_at": "2026-12-02T12:28:25Z",
   "account": {
-    "equity": 0.9345,
-    "withdrawable": 0.4872,
-    "used_margin": 0.4534,
-    "notional": 14.4879
+    "equity": 0.9306,
+    "withdrawable": 0.6547,
+    "used_margin": 0.278,
+    "notional": 5.672
   },
   "positions": [
-    {
-      "coin": "ILV",
-      "inst": "ILV-USDT",
-      "side": "SHORT",
-      "timeframe": "1h",
-      "size": 4.0,
-      "entry": 2.19,
-      "mark": 2.203,
-      "lev": 5,
-      "margin": 0.1754,
-      "notional": 8.812,
-      "upnl": -0.052,
-      "upnl_pct": -29.64,
-      "sl": 2.223,
-      "tp1": 2.122,
-      "tp2": 2.122,
-      "tp1_hit": false,
-      "open_ms": 1796205600000
-    },
     {
       "coin": "ETC",
       "inst": "ETC-USDT",
@@ -36,12 +17,12 @@
       "timeframe": "1h",
       "size": 1.0,
       "entry": 5.595,
-      "mark": 5.593,
+      "mark": 5.589,
       "lev": 5,
       "margin": 0.1119,
-      "notional": 5.593,
-      "upnl": 0.002,
-      "upnl_pct": 1.79,
+      "notional": 5.589,
+      "upnl": 0.006,
+      "upnl_pct": 5.36,
       "sl": 5.679,
       "tp1": 5.42,
       "tp2": 5.42,
@@ -55,12 +36,12 @@
       "timeframe": "1h",
       "size": 3.0,
       "entry": 0.02763,
-      "mark": 0.02763,
+      "mark": 0.02765,
       "lev": 5,
       "margin": 0.166,
       "notional": 0.0829,
-      "upnl": -0.0,
-      "upnl_pct": -0.0,
+      "upnl": -0.0001,
+      "upnl_pct": -0.04,
       "sl": 0.02806,
       "tp1": 0.02673,
       "tp2": 0.02673,
@@ -69,24 +50,6 @@
     }
   ],
   "orders": [
-    {
-      "coin": "ILV",
-      "kind": "tp",
-      "side": "buy",
-      "type": "limit",
-      "px": 2.122,
-      "size": 4.0,
-      "reduce_only": true
-    },
-    {
-      "coin": "ILV",
-      "kind": "sl",
-      "side": "buy",
-      "type": "tpsl",
-      "px": 2.223,
-      "size": 4.0,
-      "reduce_only": true
-    },
     {
       "coin": "ETC",
       "kind": "tp",
@@ -149,9 +112,9 @@
     },
     "all_time": {
       "wins": 1,
-      "losses": 13,
-      "total_r": -9.2694,
-      "trades": 14
+      "losses": 14,
+      "total_r": -9.9078,
+      "trades": 15
     },
     "feed_start": "2026-12-01"
   },
@@ -264,6 +227,14 @@
       "coin": "XRP",
       "close_ms": 0,
       "r": -0.306,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "ILV",
+      "close_ms": 0,
+      "r": -0.6384,
       "pnl": 0.0,
       "win": false,
       "reason": "close"
@@ -435,7 +406,7 @@
     "max_open": 6,
     "max_margin": 0.95,
     "fee_taker": 0.0006,
-    "live_start_ms": 1796211007000,
+    "live_start_ms": 1796211124000,
     "feed_start": "2026-12-01"
   },
   "foreign_positions": []
