@@ -1,34 +1,15 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796170569557,
-  "updated_at": "2026-12-02T00:16:09Z",
+  "updated_at_ms": 1796174460576,
+  "updated_at": "2026-12-02T01:21:00Z",
   "account": {
-    "equity": 0.9867,
-    "withdrawable": 0.7076,
-    "used_margin": 0.2753,
-    "notional": 1.3592
+    "equity": 0.9882,
+    "withdrawable": 0.7774,
+    "used_margin": 0.1953,
+    "notional": 0.9594
   },
   "positions": [
-    {
-      "coin": "AERO",
-      "inst": "AERO-USDT",
-      "side": "LONG",
-      "timeframe": "1h",
-      "size": 1.0,
-      "entry": 0.4012,
-      "mark": 0.3935,
-      "lev": 5,
-      "margin": 0.08,
-      "notional": 0.3935,
-      "upnl": -0.0077,
-      "upnl_pct": -9.62,
-      "sl": 0.3904,
-      "tp1": 0.4233,
-      "tp2": 0.4233,
-      "tp1_hit": false,
-      "open_ms": 1796094000000
-    },
     {
       "coin": "FTM",
       "inst": "S-USDT",
@@ -36,13 +17,13 @@
       "timeframe": "1h",
       "size": 35.0,
       "entry": 0.0279,
-      "mark": 0.02759,
+      "mark": 0.02741,
       "lev": 5,
       "margin": 0.1953,
-      "notional": 0.9657,
-      "upnl": 0.0109,
-      "upnl_pct": 5.56,
-      "sl": 0.02833,
+      "notional": 0.9594,
+      "upnl": 0.0172,
+      "upnl_pct": 8.78,
+      "sl": 0.02772,
       "tp1": 0.02701,
       "tp2": 0.02701,
       "tp1_hit": false,
@@ -50,24 +31,6 @@
     }
   ],
   "orders": [
-    {
-      "coin": "AERO",
-      "kind": "tp",
-      "side": "sell",
-      "type": "limit",
-      "px": 0.4233,
-      "size": 1.0,
-      "reduce_only": true
-    },
-    {
-      "coin": "AERO",
-      "kind": "sl",
-      "side": "sell",
-      "type": "tpsl",
-      "px": 0.3904,
-      "size": 1.0,
-      "reduce_only": true
-    },
     {
       "coin": "FTM",
       "kind": "tp",
@@ -82,7 +45,7 @@
       "kind": "sl",
       "side": "buy",
       "type": "tpsl",
-      "px": 0.02833,
+      "px": 0.02772,
       "size": 35.0,
       "reduce_only": true
     }
@@ -112,9 +75,9 @@
     },
     "all_time": {
       "wins": 0,
-      "losses": 5,
-      "total_r": -5.6124,
-      "trades": 5
+      "losses": 6,
+      "total_r": -6.6181,
+      "trades": 6
     },
     "feed_start": "2026-12-01"
   },
@@ -155,6 +118,14 @@
       "coin": "SAGA",
       "close_ms": 0,
       "r": -1.098,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "AERO",
+      "close_ms": 0,
+      "r": -1.0057,
       "pnl": 0.0,
       "win": false,
       "reason": "close"
@@ -326,7 +297,7 @@
     "max_open": 6,
     "max_margin": 0.95,
     "fee_taker": 0.0006,
-    "live_start_ms": 1796161580000,
+    "live_start_ms": 1796163394000,
     "feed_start": "2026-12-01"
   },
   "foreign_positions": [
