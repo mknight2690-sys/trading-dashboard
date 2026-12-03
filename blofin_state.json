@@ -1,13 +1,13 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796317965615,
-  "updated_at": "2026-12-03T17:12:45Z",
+  "updated_at_ms": 1796318889632,
+  "updated_at": "2026-12-03T17:28:09Z",
   "account": {
-    "equity": 1.8067,
-    "withdrawable": 1.4885,
-    "used_margin": 0.3462,
-    "notional": 1.0025
+    "equity": 1.796,
+    "withdrawable": 1.7411,
+    "used_margin": 0.0595,
+    "notional": 0.305
   },
   "positions": [
     {
@@ -17,55 +17,17 @@
       "timeframe": "1h",
       "size": 25.0,
       "entry": 0.01199,
-      "mark": 0.01205,
+      "mark": 0.0122,
       "lev": 5,
       "margin": 0.0595,
-      "notional": 0.3013,
-      "upnl": -0.0015,
-      "upnl_pct": -2.52,
+      "notional": 0.305,
+      "upnl": -0.0053,
+      "upnl_pct": -8.82,
       "sl": 0.01253,
       "tp1": 0.0109,
       "tp2": 0.0109,
       "tp1_hit": false,
       "open_ms": 1796292000000
-    },
-    {
-      "coin": "INJ",
-      "inst": "INJ-USDT",
-      "side": "LONG",
-      "timeframe": "1h",
-      "size": 0.1,
-      "entry": 6.333,
-      "mark": 6.225,
-      "lev": 5,
-      "margin": 0.1257,
-      "notional": 0.6225,
-      "upnl": -0.0108,
-      "upnl_pct": -8.59,
-      "sl": 6.077,
-      "tp1": 6.852,
-      "tp2": 6.852,
-      "tp1_hit": false,
-      "open_ms": 1796310000000
-    },
-    {
-      "coin": "POPCAT",
-      "inst": "POPCAT-USDT",
-      "side": "LONG",
-      "timeframe": "1h",
-      "size": 2.8,
-      "entry": 0.0287,
-      "mark": 0.02812,
-      "lev": 5,
-      "margin": 0.161,
-      "notional": 0.0787,
-      "upnl": -0.0016,
-      "upnl_pct": -1.01,
-      "sl": 0.02773,
-      "tp1": 0.03068,
-      "tp2": 0.03068,
-      "tp1_hit": false,
-      "open_ms": 1796310000000
     }
   ],
   "orders": [
@@ -85,42 +47,6 @@
       "type": "tpsl",
       "px": 0.01253,
       "size": 25.0,
-      "reduce_only": true
-    },
-    {
-      "coin": "INJ",
-      "kind": "tp",
-      "side": "sell",
-      "type": "limit",
-      "px": 6.852,
-      "size": 0.1,
-      "reduce_only": true
-    },
-    {
-      "coin": "INJ",
-      "kind": "sl",
-      "side": "sell",
-      "type": "tpsl",
-      "px": 6.077,
-      "size": 0.1,
-      "reduce_only": true
-    },
-    {
-      "coin": "POPCAT",
-      "kind": "tp",
-      "side": "sell",
-      "type": "limit",
-      "px": 0.03068,
-      "size": 2.8,
-      "reduce_only": true
-    },
-    {
-      "coin": "POPCAT",
-      "kind": "sl",
-      "side": "sell",
-      "type": "tpsl",
-      "px": 0.02773,
-      "size": 2.8,
       "reduce_only": true
     }
   ],
@@ -149,9 +75,9 @@
     },
     "all_time": {
       "wins": 1,
-      "losses": 20,
-      "total_r": -15.4197,
-      "trades": 21
+      "losses": 22,
+      "total_r": -16.776,
+      "trades": 23
     },
     "feed_start": "2026-12-01"
   },
@@ -320,6 +246,22 @@
       "coin": "WCT",
       "close_ms": 0,
       "r": -1.0981,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "INJ",
+      "close_ms": 0,
+      "r": -0.5932,
+      "pnl": 0.0,
+      "win": false,
+      "reason": "close"
+    },
+    {
+      "coin": "POPCAT",
+      "close_ms": 0,
+      "r": -0.7631,
       "pnl": 0.0,
       "win": false,
       "reason": "close"
