@@ -1,10 +1,10 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796328781019,
-  "updated_at": "2026-12-03T20:13:01Z",
+  "updated_at_ms": 1796329584637,
+  "updated_at": "2026-12-03T20:26:24Z",
   "account": {
-    "equity": 1.8112,
+    "equity": 1.8113,
     "withdrawable": 1.7408,
     "used_margin": 0.0595,
     "notional": 0.2895
