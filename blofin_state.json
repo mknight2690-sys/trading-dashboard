@@ -1,55 +1,16 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796344977859,
-  "updated_at": "2026-12-04T00:42:57Z",
+  "updated_at_ms": 1796345960983,
+  "updated_at": "2026-12-04T00:59:20Z",
   "account": {
-    "equity": 1.8206,
-    "withdrawable": 1.7404,
-    "used_margin": 0.0595,
-    "notional": 0.278
+    "equity": 1.8275,
+    "withdrawable": 1.8275,
+    "used_margin": 0.0,
+    "notional": 0.0
   },
-  "positions": [
-    {
-      "coin": "WLFI",
-      "inst": "WLFI-USDT",
-      "side": "SHORT",
-      "timeframe": "1h",
-      "size": 25.0,
-      "entry": 0.01199,
-      "mark": 0.01112,
-      "lev": 5,
-      "margin": 0.0595,
-      "notional": 0.278,
-      "upnl": 0.0218,
-      "upnl_pct": 36.52,
-      "sl": 0.01199,
-      "tp1": 0.0109,
-      "tp2": 0.0109,
-      "tp1_hit": false,
-      "open_ms": 1796292000000
-    }
-  ],
-  "orders": [
-    {
-      "coin": "WLFI",
-      "kind": "tp",
-      "side": "buy",
-      "type": "limit",
-      "px": 0.0109,
-      "size": 25.0,
-      "reduce_only": true
-    },
-    {
-      "coin": "WLFI",
-      "kind": "sl",
-      "side": "buy",
-      "type": "tpsl",
-      "px": 0.01199,
-      "size": 25.0,
-      "reduce_only": true
-    }
-  ],
+  "positions": [],
+  "orders": [],
   "fills": [],
   "stats": {
     "today": {
@@ -74,10 +35,10 @@
       "month": "2026-12"
     },
     "all_time": {
-      "wins": 1,
+      "wins": 2,
       "losses": 22,
-      "total_r": -16.776,
-      "trades": 23
+      "total_r": -14.7886,
+      "trades": 24
     },
     "feed_start": "2026-12-01"
   },
@@ -265,6 +226,14 @@
       "pnl": 0.0,
       "win": false,
       "reason": "close"
+    },
+    {
+      "coin": "WLFI",
+      "close_ms": 0,
+      "r": 1.9874,
+      "pnl": 0.0,
+      "win": true,
+      "reason": "close"
     }
   ],
   "closed_r_base": 0.0,
@@ -433,7 +402,7 @@
     "max_open": 6,
     "max_margin": 0.95,
     "fee_taker": 0.0006,
-    "live_start_ms": 1796306814000,
+    "live_start_ms": null,
     "feed_start": "2026-12-01"
   },
   "foreign_positions": []
