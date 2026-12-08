@@ -1,12 +1,12 @@
 {
   "venue": "BloFin",
   "engine": "TCB-48h + HYBRID-AND (Dec 1 2026 port)",
-  "updated_at_ms": 1796368473185,
-  "updated_at": "2026-12-04T07:14:33Z",
+  "updated_at_ms": 1796749114705,
+  "updated_at": "2026-12-08T16:58:34Z",
   "account": {
-    "equity": 0.0,
-    "withdrawable": 0.0,
-    "used_margin": 0.0,
+    "equity": 2.8146839865641686,
+    "withdrawable": 2.1624717608502175,
+    "used_margin": 0.55006,
     "notional": 0.0
   },
   "positions": [],
@@ -405,5 +405,6 @@
     "live_start_ms": null,
     "feed_start": "2026-12-01"
   },
-  "foreign_positions": []
+  "foreign_positions": [],
+  "balance_source": "live BloFin wallet read (blofin_wallet.py --balance), Dec 8 2026"
 }
