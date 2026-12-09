@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """HL paper trading ledger — Bill's judgment trades, paper money, live rules.
 
-Matt's order (Dec 9, 2026 ~15:35 EST): FUNNEL CANCELLED. Sole mission now:
-Bill AND Ted get to a 50%+ per month pace on HL, proven beyond the shadow of
-a doubt and holdable reliably forever, in LESS than a month — then two weeks
-holding that pace to make damn sure. Then live funding follows ($95 Dec 18,
-then $95/mo before the 25th for up to a year).
+Matt's order (Dec 9, 2026 ~18:14 EST): FUNNEL REINSTATED — Poly paper trading
+resumes alongside the HL 50% mission; both engines running. Sole mission
+still: Bill AND Ted get to a 50%+ per month pace on HL, proven beyond the
+shadow of a doubt and holdable reliably forever, in LESS than a month — then
+two weeks holding that pace to make damn sure. Funding (Dec 9 ~18:18 EST):
+initial $50 to start the funnel (Poly, by Dec 18), then ZERO more deposits.
+The $95 Dec 18 + $95/mo schedule from the cancelled HL-only path is off.
 
 Starting balance $50. Paper money, live rules, everything like it will be
 live. The ledger is the proof: monthly return, net of fees and funding.
