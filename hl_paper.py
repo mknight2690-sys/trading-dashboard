@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """HL paper trading ledger — Bill's judgment trades, paper money, live rules.
 
-Matt's order (Dec 9, 2026): Bill AND Ted paper trade HL starting now, doing
-everything like it will be live, and get the judgment-trading monthly figures
-sky high so the transition carries Poly money up when Poly's monthly returns
-dip below HL's.
+Matt's order (Dec 9, 2026 ~15:35 EST): FUNNEL CANCELLED. Sole mission now:
+Bill AND Ted get to a 50%+ per month pace on HL, proven beyond the shadow of
+a doubt and holdable reliably forever, in LESS than a month — then two weeks
+holding that pace to make damn sure. Then live funding follows ($95 Dec 18,
+then $95/mo before the 25th for up to a year).
 
-Starting balance $50 — same as the Poly paper test, so the monthly returns
-compare cleanly. The funnel decision is: whichever venue's monthly return is
-higher gets the money.
+Starting balance $50. Paper money, live rules, everything like it will be
+live. The ledger is the proof: monthly return, net of fees and funding.
 
 Rules (live judgment trading, paper money):
 - Hand-read charts only. No scanner. Closed bars only.
-- 10x leverage range-fade. TP 2:1 minimum. Risk 1.5% of account per trade
+- 10x leverage. Pullback LONGs on runners + deep-fade SHORTs. TP 2:1 minimum. Risk 1.5% of account per trade
   (conviction over sizing: a high-conviction take sizes as small as the
   exchange allows, never tighten the stop to fit, state forced risk plainly).
 - Trade management: breakeven protection at +1R, 24h soft stop, 48h hard cap.
