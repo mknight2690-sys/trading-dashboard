@@ -79,14 +79,41 @@ def main():
     coins = sorted(u["name"] for u in r.json()["universe"])
     print(f"universe: {len(coins)} perps (meta)", flush=True)
     results = {}
+    failures = {}   # coin -> last error string (fetch raised after retries)
+    empties = set() # coin -> API returned 200 with 0 bars (dead/renamed?)
     with ThreadPoolExecutor(max_workers=8) as ex:
         futs = {ex.submit(fetch, c): c for c in coins}
         for f in as_completed(futs):
             try:
                 c, raw = f.result()
+                if isinstance(raw, list) and len(raw) == 0:
+                    empties.add(c)
                 results[c] = to_bars(raw)
             except Exception as e:
+                failures[futs[f]] = str(e)
                 print(f"FAIL {futs[f]}: {e}", flush=True)
+    # Second-chance pass: transient 429s fail in a burst inside one exhausted
+    # rate-limit window, and retries inside that same window stampede it.
+    # One 60s pause + serial re-fetch gives the bucket time to refill.
+    # EMPTY coins are NOT retried: a 200-with-0-bars answer will not change.
+    if failures:
+        print(f"second-chance pass: {len(failures)} fetch-failures, "
+              f"waiting 60s for the rate-limit window to refill", flush=True)
+        time.sleep(60)
+        for c in sorted(failures):
+            for attempt in range(2):
+                try:
+                    _, raw = fetch(c)
+                    if isinstance(raw, list) and len(raw) == 0:
+                        empties.add(c)
+                    results[c] = to_bars(raw)
+                    del failures[c]
+                    break
+                except Exception as e:
+                    failures[c] = str(e)
+                    time.sleep(5)
+            time.sleep(0.5)
+        print(f"second-chance pass done: {len(failures)} still failing", flush=True)
     lines = []
     lines.append(f"HL HAND SCAN — raw 1h candles, closed bars only — {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(NOW/1000))}")
     lines.append(f"Universe: {len(coins)} perps. Last bar close time: {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime((NOW//3600000)*3600))}")
@@ -95,7 +122,13 @@ def main():
     for c in coins:
         bars = results.get(c, [])
         if len(bars) < 48:
-            lines.append(f"{c:12s} SHORT-DATA n={len(bars)}")
+            if c in failures:
+                reason = f"fetch-fail: {failures[c]}"
+            elif c in empties:
+                reason = "empty (API returned 0 bars)"
+            else:
+                reason = "short history"
+            lines.append(f"{c:12s} SHORT-DATA n={len(bars)} ({reason})")
             continue
         b48 = bars[-48:]
         closes = [b[4] for b in b48]
