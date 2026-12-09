@@ -75,3 +75,17 @@ highs (M3/M6 territory) — read its 15m closed bars with hl_15m.py:
 - New methods may be added when a pattern keeps printing — write it here
   first, then trade it, so the tag and the rule stay matched.
 - The ledger is the proof. No method is "proven" until its own trades say so.
+
+## Lessons (live — written down the same day, not from memory)
+
+- **HL-P001 APE M2 LONG, Dec 9: entry 0.04876, out invalid 0.04608,
+  -0.68R.** The 1h bar took the breakout at 16:41 and invalidated it at
+  17:11. But the 15m bars showed the failure an hour earlier: three
+  straight red 15m closes after the breakout bar (0.04743, 0.04640,
+  0.04614) before the 1h close printed 0.04608. Lesson: the 15m turn
+  read is not just an entry tool — it reads failures early too.
+  Candidate to test, NOT adopted yet: a 15m early-exit check on open
+  trades (two closes against the position after entry = exit early
+  instead of waiting for the 1h invalidation close). It would have saved
+  ~0.2R here. One trade is not proof — test it on the ledger before it
+  becomes a rule. Do not let it cut winners early on 15m noise.
