@@ -19,6 +19,10 @@ Rules (live judgment trading, paper money):
   Exit the moment a trade invalidates. Exit while the getting is good.
 - No max concurrent trades — bank is the only limit.
 - One paper trade per coin at a time.
+- Costs are real: taker fee 0.035% of notional on entry AND exit (market
+  orders = taker), and hourly funding from Hyperliquid's actual
+  fundingHistory, signed by side (LONG pays when the rate is positive,
+  SHORT earns it). PnL is always NET of fees and funding.
 
 Usage:
   hl_paper.py open COIN SIDE ENTRY STOP TP SIZE_USD [note]
@@ -37,6 +41,8 @@ import json, os, sys, time
 
 LEDGER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hl_paper_ledger.json")
 START_BAL = 50.0
+FEE_TAKER = 0.00035  # Hyperliquid perp taker fee, 0.035% of notional per side
+HL_INFO_URL = "https://api.hyperliquid.xyz/info"
 
 def load():
     if os.path.exists(LEDGER):
@@ -54,6 +60,27 @@ def est_now():
 
 def month_key(ts=None):
     return time.strftime("%Y-%m", time.localtime(ts or time.time()))
+
+def funding_sum(coin, start_ms, end_ms):
+    """Sum of hourly funding rates for coin over [start_ms, end_ms).
+    Returns (total_rate, n_hours, ok). Uses HL fundingHistory — real rates,
+    not an assumption. Positive rate = longs pay shorts."""
+    try:
+        import requests
+    except ImportError:
+        return 0.0, 0, False
+    payload = {"type": "fundingHistory", "coin": coin,
+               "startTime": int(start_ms), "endTime": int(end_ms)}
+    attempts = ({}, {"proxies": {"https": "http://hatch-egress-proxy:3130",
+                                 "http": "http://hatch-egress-proxy:3130"}})
+    for kwargs in attempts:
+        try:
+            r = requests.post(HL_INFO_URL, json=payload, timeout=15, **kwargs)
+            d = r.json()
+            return sum(float(x["fundingRate"]) for x in d), len(d), True
+        except Exception:
+            continue
+    return 0.0, 0, False
 
 def cmd_open(args):
     if len(args) < 6:
@@ -78,16 +105,19 @@ def cmd_open(args):
     # R multiple: TP distance / stop distance.
     r_mult = abs(tp - entry) / abs(entry - stop) if entry != stop else 0
     tid = f"HL-P{len(lg['trades']) + 1:03d}"
+    entry_fee = round(size * FEE_TAKER, 4)
     t = {"id": tid, "coin": coin, "side": side, "entry": entry, "stop": stop,
          "tp": tp, "size_usd": size, "risk_usd": round(risk_usd, 4),
          "risk_pct_acct": round(risk_usd / lg["balance"] * 100, 2),
          "r_mult": round(r_mult, 2), "status": "open", "note": note,
-         "opened_at": est_now(), "opened_month": month_key()}
+         "entry_fee_usd": entry_fee,
+         "opened_at": est_now(), "opened_at_ms": int(time.time() * 1000),
+         "opened_month": month_key()}
     lg["trades"].append(t)
     save(lg)
     print(f"PAPER OPEN {tid}: {coin} {side} entry {entry} stop {stop} TP {tp} "
           f"size ${size} risk ${risk_usd:.2f} ({risk_usd/lg['balance']*100:.2f}% of acct) "
-          f"R={r_mult:.2f} | balance ${lg['balance']:.2f}")
+          f"R={r_mult:.2f} entry fee ${entry_fee:.2f} | balance ${lg['balance']:.2f}")
     return 0
 
 def cmd_close(args):
@@ -114,11 +144,29 @@ def cmd_close(args):
         r = move / stop_dist if stop_dist else 0
     else:
         r = {"win": t["r_mult"], "loss": -1.0, "be": 0.0, "invalid": 0.0}[result]
-    pnl_usd = round(r * t["risk_usd"], 4)
+    # Net PnL: price move minus taker fees both sides plus funding accrued
+    # while open (LONG pays when the rate is positive, SHORT earns it).
+    price_pnl = round(r * t["risk_usd"], 4)
+    entry_fee = t.get("entry_fee_usd", round(t["size_usd"] * FEE_TAKER, 4))
+    exit_fee = round(t["size_usd"] * FEE_TAKER, 4)
+    opened_ms = t.get("opened_at_ms") or 0
+    if opened_ms:
+        fsum, fhrs, fok = funding_sum(t["coin"], opened_ms,
+                                      int(time.time() * 1000))
+    else:
+        fsum, fhrs, fok = 0.0, 0, False
+    funding_usd = round((fsum if t["side"] == "SHORT" else -fsum)
+                        * t["size_usd"], 4)
+    pnl_usd = round(price_pnl - entry_fee - exit_fee + funding_usd, 4)
     t["status"] = "won" if r > 0.05 else ("lost" if r < -0.05 else "breakeven")
     t["result"] = result
     t["exit_price"] = exit_price
     t["r"] = round(r, 2)
+    t["price_pnl_usd"] = price_pnl
+    t["exit_fee_usd"] = exit_fee
+    t["funding_usd"] = funding_usd
+    t["funding_hours"] = fhrs
+    t["funding_note"] = "ok" if fok else "funding fetch failed - set to 0"
     t["pnl_usd"] = pnl_usd
     t["closed_at"] = est_now()
     t["closed_month"] = month_key()
@@ -129,7 +177,9 @@ def cmd_close(args):
         lg["losses"] += 1
     save(lg)
     print(f"PAPER CLOSE {tid}: {t['coin']} {t['side']} {result} R={r:.2f} "
-          f"PnL ${pnl_usd:+.2f} | balance ${lg['balance']:.2f} "
+          f"PnL ${pnl_usd:+.2f} (price ${price_pnl:+.2f} "
+          f"fees -${entry_fee + exit_fee:.2f} funding ${funding_usd:+.2f} "
+          f"over {fhrs}h) | balance ${lg['balance']:.2f} "
           f"W{lg['wins']}/L{lg['losses']}")
     return 0
 
@@ -168,6 +218,12 @@ def cmd_status(args):
         d = months[m]
         print(f"  {m}: ${d['start']:.2f} -> ${d['end']:.2f} "
               f"({d['ret']:+.1f}% / {d['pnl']:+.2f})")
+    closed = [t for t in lg["trades"]
+              if t.get("status") in ("won", "lost", "breakeven")]
+    tot_fees = sum(t.get("entry_fee_usd", 0) + t.get("exit_fee_usd", 0)
+                   for t in closed)
+    tot_fund = sum(t.get("funding_usd", 0) for t in closed)
+    print(f"  FEES: -${tot_fees:.2f} | FUNDING: ${tot_fund:+.2f} (net, closed trades)")
     total_ret = (lg["balance"] / lg["start_balance"] - 1) * 100
     print(f"  TOTAL: {total_ret:+.1f}% since {lg['started']}")
     return 0
