@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>⚔️ Seven Knights — 7 LLM Polymarket Agents</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070b16;color:#e8ecf5;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:18px 16px 8px;text-align:center}h1{margin:0;color:#f5c542;font-size:clamp(24px,6vw,40px);letter-spacing:1px}
+.sub{color:#9fb0cc;margin-top:4px}.bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px}
+.pill{background:#101a30;border:1px solid #26365c;border-radius:999px;padding:8px 14px;font-weight:600}
+.pill b{color:#f5c542}button{background:#101a30;color:#e8ecf5;border:1px solid #f5c542;border-radius:999px;padding:8px 14px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;padding:12px;max-width:1400px;margin:auto}
+.card{background:#0d1526;border:1px solid #26365c;border-radius:14px;padding:14px}
+.card h2{margin:0 0 6px;color:#f5c542;text-transform:uppercase;font-size:18px}
+.p{font-size:30px;font-weight:800}.up{color:#2ecc71}.down{color:#e74c3c}
+.meta{color:#9fb0cc;font-size:13px;line-height:1.5}.reason{font-size:13px;color:#cdd8ee;margin-top:8px;line-height:1.45}
+section{max-width:1400px;margin:auto;padding:6px 12px 18px}h3{color:#f5c542}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;border-bottom:1px solid #1c2a4a;text-align:left}
+pre{background:#05080f;border:1px solid #1c2a4a;border-radius:10px;padding:10px;overflow:auto;max-height:320px;font-size:11px;color:#8fe3a8;white-space:pre-wrap}
+footer{text-align:center;color:#62769c;padding:16px;font-size:12px}
+</style></head><body>
+<header><h1>⚔️ SEVEN KNIGHTS</h1><div class="sub">7 LLM specialists · one per coin · Polymarket 5-minute Up/Down · live, read-only</div></header>
+<div class="bar">
+<span class="pill">Wallet <b id="wallet">…</b></span><span class="pill">Stake <b id="stake">…</b></span>
+<span class="pill">Updated <b id="updated">…</b></span><span class="pill">Agent <b id="alive">…</b></span>
+<button id="voice">🔇 Voice</button><button id="sound">🔇 Sound</button></div>
+<div class="grid" id="agents"></div>
+<section><h3>Open positions (cash-out watch)</h3><div id="pos" class="meta">—</div></section>
+<section><h3>Recent trades</h3><table><thead><tr><th>Coin</th><th>Side</th><th>Ask</th><th>Prob</th><th>Limit</th><th>Filled</th></tr></thead><tbody id="trades"></tbody></table></section>
+<section><h3>Live code / log stream</h3><pre id="log">loading…</pre></section>
+<footer>Seven Knights · Knight Life Media &amp; Marketing · public read-only dashboard — controls stay private</footer>
+<script>
+let voice=false,sound=false,lastTrade="";
+const $=id=>document.getElementById(id);
+$("voice").onclick=()=>{voice=!voice;$("voice").textContent=voice?"🔊 Voice":"🔇 Voice";if(voice)speak("Seven Knights voice on")};
+$("sound").onclick=()=>{sound=!sound;$("sound").textContent=sound?"🔊 Sound":"🔇 Sound";if(sound)beep()};
+function speak(t){try{speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch(e){}}
+function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.frequency.value=880;o.connect(c.destination);o.start();o.stop(c.currentTime+.15)}catch(e){}}
+async function load(){
+ try{
+  const s=await(await fetch("state.json?t="+Date.now())).json();
+  $("wallet").textContent="$"+Number(s.wallet||0).toFixed(2);
+  $("stake").textContent="$"+Number(s.stake||1).toFixed(2);
+  $("updated").textContent=new Date(s.published*1000).toLocaleTimeString();
+  const age=Math.round(Date.now()/1000-s.heartbeat);
+  $("alive").textContent=age<180?"● LIVE":"○ "+age+"s ago";
+  $("agents").innerHTML=Object.entries(s.agents||{}).sort().map(([c,a])=>{
+   const p=a.p_up,up=p>=.5,L=a.learning||{};
+   return `<div class="card"><h2>⚔️ ${c}</h2><div class="p ${up?'up':'down'}">${p==null?'—':Math.round(p*100)+'% '+(up?'UP':'DOWN')}</div>
+   <div class="meta">asks ${JSON.stringify(a.asks)} · move ${a.move_pct}%<br>model ${a.model||''}<br>learning settled ${L.settled??0} · accuracy ${L.accuracy??'—'} · brier ${L.brier??'—'}</div>
+   <div class="reason">${(a.reason||'').replace(/</g,'&lt;')}</div></div>`}).join("");
+  const pos=Object.entries(s.positions||{});
+  $("pos").innerHTML=pos.length?pos.map(([c,p])=>`${c.toUpperCase()} ${p.side} entry ${p.entry} bid ${p.bid} <b class="${p.profit_pct>=0?'up':'down'}">${p.profit_pct}%</b> tau ${p.tau}s`).join("<br>"):"none";
+  $("trades").innerHTML=(s.trades||[]).slice().reverse().map(t=>t.type==="cashout"
+   ?`<tr><td>${t.coin}</td><td colspan="4">💰 CASHOUT ${t.side} @ ${t.bid}</td><td>✓</td></tr>`
+   :`<tr><td>${t.coin}</td><td>${t.side}</td><td>${t.ask}</td><td>${t.prob}</td><td>${t.limit}</td><td>${t.filled?'✓':'—'}</td></tr>`).join("");
+  $("log").textContent=(s.log||[]).join("\n");$("log").scrollTop=1e9;
+  const lt=JSON.stringify((s.trades||[]).slice(-1));
+  if(lt!==lastTrade&&lastTrade){if(sound)beep();const t=(s.trades||[]).slice(-1)[0];
+   if(voice&&t)speak(t.type==="cashout"?`Cash out ${t.coin}`:`${t.coin} ${t.side} ${t.filled?'filled':'missed'}`)}
+  lastTrade=lt;
+ }catch(e){$("alive").textContent="○ reconnecting"}
+}
+load();setInterval(load,30000);
+</script></body></html>
