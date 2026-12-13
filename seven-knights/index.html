@@ -6,15 +6,15 @@
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1100px 520px at 50% -120px,rgba(245,197,66,.16),transparent 60%),radial-gradient(900px 600px at 90% 10%,rgba(46,90,255,.14),transparent 55%),linear-gradient(180deg,#070d1d,var(--bg) 45%);min-height:100vh}
 header{padding:34px 16px 6px;text-align:center}
-h1{margin:0;font-size:clamp(32px,7vw,58px);letter-spacing:.14em;font-weight:900;background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 42px rgba(245,197,66,.12)}
+h1{margin:0;font-size:clamp(32px,7vw,58px);letter-spacing:.14em;font-weight:900;color:var(--gold);text-shadow:0 0 42px rgba(245,197,66,.12)}
 .sub{color:var(--muted);margin-top:8px;font-size:clamp(13px,2.6vw,16px);letter-spacing:.04em}
 .bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:18px 12px 8px;max-width:1200px;margin:auto}
-.pill{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-weight:650;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.pill{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-weight:650;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .pill b{color:var(--gold);font-variant-numeric:tabular-nums}
-button{background:linear-gradient(180deg,#16264a,#101c38);color:var(--text);border:1px solid rgba(245,197,66,.65);border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:700;transition:transform .15s,box-shadow .15s,background .15s}
+button{flex:0 0 auto;background:linear-gradient(180deg,#16264a,#101c38);color:var(--text);border:1px solid rgba(245,197,66,.65);border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:700;transition:transform .15s,box-shadow .15s,background .15s}
 button:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(245,197,66,.18)}button:active{transform:translateY(0)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:16px;max-width:1400px;margin:auto}
-.card{position:relative;overflow:hidden;background:linear-gradient(165deg,var(--panel2),var(--panel) 60%);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 16px 40px rgba(0,0,0,.42);animation:rise .5s ease both;transition:transform .2s,border-color .2s}
+.grid{display:flex;flex-wrap:wrap;gap:16px;padding:16px;max-width:1400px;margin:auto}
+.card{flex:1 1 300px;max-width:calc(33.333% - 11px);position:relative;overflow:hidden;background:linear-gradient(165deg,var(--panel2),var(--panel) 60%);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 16px 40px rgba(0,0,0,.42);animation:rise .5s ease both;transition:transform .2s,border-color .2s}
 .card:hover{transform:translateY(-3px);border-color:rgba(245,197,66,.55)}
 .card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.75}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -35,7 +35,7 @@ tr{transition:background .15s}tbody tr:hover{background:rgba(245,197,66,.05)}
 pre{background:#04070f;border:1px solid var(--line);border-radius:14px;padding:14px;overflow:auto;max-height:340px;font-size:11.5px;line-height:1.55;color:#8fe3a8;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace}
 footer{text-align:center;color:#62769c;padding:20px 16px 30px;font-size:12.5px;letter-spacing:.03em}
 #alive{color:var(--green)}
-@media(max-width:640px){header{padding-top:24px}.grid{grid-template-columns:1fr;padding:12px;gap:12px}section{padding:6px 12px 16px}.p{font-size:36px}.pill,button{font-size:13px;padding:8px 12px}table{font-size:12.5px}td,th{padding:7px 6px}}
+@media(max-width:640px){header{padding-top:24px}.card{flex-basis:100%;max-width:100%}.grid{padding:12px;gap:12px}section{padding:6px 12px 16px}.p{font-size:36px}.pill,button{font-size:13px;padding:8px 12px}table{font-size:12.5px}td,th{padding:7px 6px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><h1>⚔️ SEVEN KNIGHTS</h1><div class="sub">7 LLM specialists · one per coin · Polymarket 5-minute Up/Down · live, read-only</div></header>
