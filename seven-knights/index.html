@@ -78,7 +78,7 @@ function render(s){
    :`<tr><td>${t.coin}</td><td>${t.side}</td><td>${t.ask}</td><td>${t.prob}</td><td>${t.limit}</td><td>${t.filled?'✓':'—'}</td></tr>`).join("");
   $("log").textContent=(s.log||[]).join("\n");$("log").scrollTop=1e9;
   (s.trades||[]).forEach(t=>{const sig=JSON.stringify(t);if(!seenTrades.has(sig)){seenTrades.add(sig);
-   if(baselined){if(sound)beep();if(voice)speak(t.type==="cashout"?`Cash out ${t.coin} ${t.side}`:`${t.coin} ${t.side} ${t.filled?'filled':'missed'}`)}}});
+   if(baselined&&(t.filled||(t.type==="cashout"&&t.verified))){if(sound)beep();if(voice)speak(t.type==="cashout"?`Cash out ${t.coin} ${t.side}`:`${t.coin} ${t.side} filled`)}}});
   baselined=true;
 }
 async function load(){try{render(await(await fetch("state.json?t="+Date.now())).json())}catch(e){$("alive").textContent="○ reconnecting"}}
