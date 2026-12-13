@@ -21,19 +21,20 @@ footer{text-align:center;color:#62769c;padding:16px;font-size:12px}
 <div class="bar">
 <span class="pill">Wallet <b id="wallet">…</b></span><span class="pill">Stake <b id="stake">…</b></span>
 <span class="pill">Updated <b id="updated">…</b></span><span class="pill">Agent <b id="alive">…</b></span>
-<button id="voice">🔇 Voice</button><button id="sound">🔇 Sound</button></div>
+<button id="voice">🔇 Voice</button><button id="sound">🔇 Sound</button><button id="testvoice">▶ Test voice</button></div>
 <div class="grid" id="agents"></div>
 <section><h3>Open positions (cash-out watch)</h3><div id="pos" class="meta">—</div></section>
 <section><h3>Recent trades</h3><table><thead><tr><th>Coin</th><th>Side</th><th>Ask</th><th>Prob</th><th>Limit</th><th>Filled</th></tr></thead><tbody id="trades"></tbody></table></section>
 <section><h3>Live code / log stream</h3><pre id="log">loading…</pre></section>
 <footer>Seven Knights · Knight Life Media &amp; Marketing · public read-only dashboard — controls stay private</footer>
 <script>
-let voice=false,sound=false,lastTrade="";
+let voice=false,sound=false,seenTrades=new Set(),baselined=false,audioCtx=null;
 const $=id=>document.getElementById(id);
 $("voice").onclick=()=>{voice=!voice;$("voice").textContent=voice?"🔊 Voice":"🔇 Voice";if(voice)speak("Seven Knights voice on")};
 $("sound").onclick=()=>{sound=!sound;$("sound").textContent=sound?"🔊 Sound":"🔇 Sound";if(sound)beep()};
-function speak(t){try{speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch(e){}}
-function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.frequency.value=880;o.connect(c.destination);o.start();o.stop(c.currentTime+.15)}catch(e){}}
+function speak(t){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch(e){}}
+function beep(){try{audioCtx=audioCtx||new AudioContext();audioCtx.resume();const o=audioCtx.createOscillator();o.frequency.value=880;o.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.15)}catch(e){}}
+$("testvoice").onclick=()=>{beep();speak("Seven Knights voice announcing works")};
 async function load(){
  try{
   const s=await(await fetch("state.json?t="+Date.now())).json();
@@ -53,10 +54,9 @@ async function load(){
    ?`<tr><td>${t.coin}</td><td colspan="4">💰 CASHOUT ${t.side} @ ${t.bid}</td><td>✓</td></tr>`
    :`<tr><td>${t.coin}</td><td>${t.side}</td><td>${t.ask}</td><td>${t.prob}</td><td>${t.limit}</td><td>${t.filled?'✓':'—'}</td></tr>`).join("");
   $("log").textContent=(s.log||[]).join("\n");$("log").scrollTop=1e9;
-  const lt=JSON.stringify((s.trades||[]).slice(-1));
-  if(lt!==lastTrade&&lastTrade){if(sound)beep();const t=(s.trades||[]).slice(-1)[0];
-   if(voice&&t)speak(t.type==="cashout"?`Cash out ${t.coin}`:`${t.coin} ${t.side} ${t.filled?'filled':'missed'}`)}
-  lastTrade=lt;
+  (s.trades||[]).forEach(t=>{const sig=JSON.stringify(t);if(!seenTrades.has(sig)){seenTrades.add(sig);
+   if(baselined){if(sound)beep();if(voice)speak(t.type==="cashout"?`Cash out ${t.coin} ${t.side}`:`${t.coin} ${t.side} ${t.filled?'filled':'missed'}`)}}});
+  baselined=true;
  }catch(e){$("alive").textContent="○ reconnecting"}
 }
 load();setInterval(load,30000);
