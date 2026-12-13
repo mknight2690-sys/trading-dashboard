@@ -1,94 +1,48 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>⚔️ Seven Knights — 7 LLM Polymarket Agents</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windows PowerShell — Seven Knights</title>
 <style>
-:root{--bg:#050914;--panel:#0b1428;--panel2:#0e1a34;--line:#22345c;--gold:#f5c542;--gold2:#ffe29a;--text:#eef2fb;--muted:#9fb0cc;--green:#2ee6a8;--red:#ff6b7a;--radius:18px}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1100px 520px at 50% -120px,rgba(245,197,66,.16),transparent 60%),radial-gradient(900px 600px at 90% 10%,rgba(46,90,255,.14),transparent 55%),linear-gradient(180deg,#070d1d,var(--bg) 45%);min-height:100vh}
-header{padding:34px 16px 6px;text-align:center}
-h1{margin:0;font-size:clamp(32px,7vw,58px);letter-spacing:.14em;font-weight:900;color:var(--gold);text-shadow:0 0 42px rgba(245,197,66,.12)}
-.sub{color:var(--muted);margin-top:8px;font-size:clamp(13px,2.6vw,16px);letter-spacing:.04em}
-.bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:18px 12px 8px;max-width:1200px;margin:auto}
-.pill{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-weight:650;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-.pill b{color:var(--gold);font-variant-numeric:tabular-nums}
-button{flex:0 0 auto;background:linear-gradient(180deg,#16264a,#101c38);color:var(--text);border:1px solid rgba(245,197,66,.65);border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:700;transition:transform .15s,box-shadow .15s,background .15s}
-button:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(245,197,66,.18)}button:active{transform:translateY(0)}
-.grid{display:flex;flex-wrap:wrap;gap:16px;padding:16px;max-width:1400px;margin:auto}
-.card{flex:1 1 300px;max-width:calc(33.333% - 11px);position:relative;overflow:hidden;background:linear-gradient(165deg,var(--panel2),var(--panel) 60%);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 16px 40px rgba(0,0,0,.42);animation:rise .5s ease both;transition:transform .2s,border-color .2s}
-.card:hover{transform:translateY(-3px);border-color:rgba(245,197,66,.55)}
-.card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.75}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.card h2{margin:0 0 4px;color:var(--gold);text-transform:uppercase;font-size:17px;letter-spacing:.12em}
-.p{font-size:42px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
-.up{color:var(--green)}.down{color:var(--red)}
-.meter{height:12px;background:#2a1220;border:1px solid rgba(255,255,255,.06);border-radius:999px;overflow:hidden;margin:12px 0 6px}
-.meter i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#0f9d72,var(--green));transition:width .7s cubic-bezier(.22,1,.36,1)}
-.spark{width:100%;height:38px;display:block;margin:4px 0 2px}
-.meta{color:var(--muted);font-size:13px;line-height:1.65;font-variant-numeric:tabular-nums}
-.reason{font-size:13.5px;color:#d5def2;margin-top:10px;line-height:1.55;border-top:1px solid rgba(255,255,255,.06);padding-top:10px}
-section{max-width:1400px;margin:auto;padding:8px 16px 20px}
-section .panel{background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:0 16px 40px rgba(0,0,0,.35)}
-h3{color:var(--gold);letter-spacing:.08em;text-transform:uppercase;font-size:14px;margin:14px 0 10px}
-table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
-td,th{padding:8px 9px;border-bottom:1px solid rgba(255,255,255,.06);text-align:left}th{color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
-tr{transition:background .15s}tbody tr:hover{background:rgba(245,197,66,.05)}
-pre{background:#04070f;border:1px solid var(--line);border-radius:14px;padding:14px;overflow:auto;max-height:340px;font-size:11.5px;line-height:1.55;color:#8fe3a8;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace}
-footer{text-align:center;color:#62769c;padding:20px 16px 30px;font-size:12.5px;letter-spacing:.03em}
-#alive{color:var(--green)}
-@media(max-width:640px){header{padding-top:24px}.card{flex-basis:100%;max-width:100%}.grid{padding:12px;gap:12px}section{padding:6px 12px 16px}.p{font-size:36px}.pill,button{font-size:13px;padding:8px 12px}table{font-size:12.5px}td,th{padding:7px 6px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#012456;overflow:hidden}
+#win{height:100dvh;display:flex;flex-direction:column;background:#012456;color:#f2f2f2;font-family:Consolas,"Cascadia Mono","Courier New",monospace}
+#bar{height:34px;flex:0 0 34px;background:#f0f0f0;color:#111;display:flex;align-items:center;gap:8px;padding-left:10px;font-family:"Segoe UI",Arial,sans-serif;font-size:13px;user-select:none}
+#bar .ico{width:16px;height:16px;background:#012456;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+#bar .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar .btn{width:46px;height:34px;display:grid;place-items:center}
+#bar .x:hover{background:#e81123;color:#fff}
+#term{flex:1;overflow-y:auto;padding:10px 14px 18px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word;scrollbar-color:#3a6ea5 #012456}
+.prompt{color:#fff}.cmd{color:#ffff9e}.dim{color:#9fc3e8}.ok{color:#7ee787}.warn{color:#ffd479}.bad{color:#ff9a9a}.gold{color:#ffd75e}
+#cursor{display:inline-block;width:8px;height:15px;background:#f2f2f2;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media(max-width:640px){#term{font-size:11.5px;padding:8px}}
 </style></head><body>
-<header><h1>⚔️ SEVEN KNIGHTS</h1><div class="sub">7 LLM specialists · one per coin · Polymarket 5-minute Up/Down · <b id="mode">PAPER</b> · read-only</div></header>
-<div class="bar">
-<span class="pill">Mode <b id="modepill">PAPER</b></span><span class="pill">Wallet <b id="wallet">…</b></span><span class="pill">Stake <b id="stake">…</b></span>
-<span class="pill">Updated <b id="updated">…</b></span><span class="pill">Agent <b id="alive">…</b></span><span class="pill">Stream <b id="latency">connecting…</b></span>
-<button id="voice">🔇 Voice</button><button id="sound">🔇 Sound</button><button id="testvoice">▶ Test voice</button></div>
-<div class="grid" id="agents"></div>
-<section><div class="panel"><h3>Open positions (cash-out watch)</h3><div id="pos" class="meta">—</div></div></section>
-<section><div class="panel"><h3>Recent trades</h3><table><thead><tr><th>Coin</th><th>Side</th><th>Ask</th><th>Prob</th><th>Limit</th><th>Filled</th></tr></thead><tbody id="trades"></tbody></table></div></section>
-<section><div class="panel"><h3>Code / log stream</h3><pre id="log">loading…</pre></div></section>
-<footer>Seven Knights · Knight Life Media &amp; Marketing · public read-only dashboard — controls stay private</footer>
+<div id="win">
+<div id="bar"><div class="ico">&gt;_</div><div class="t">Windows PowerShell</div><div class="btn">—</div><div class="btn">▢</div><div class="btn x">✕</div></div>
+<div id="term"></div></div>
 <script>
-let voice=false,sound=false,seenTrades=new Set(),baselined=false,audioCtx=null,hist={};
-function spark(c,p){if(p==null)return"";(hist[c]=hist[c]||[]).push(p);if(hist[c].length>40)hist[c].shift();const a=hist[c];if(a.length<2)return`<svg class="spark"></svg>`;const pts=a.map((v,i)=>`${(i/(a.length-1)*100).toFixed(1)},${(36-v*32).toFixed(1)}`).join(" ");return`<svg class="spark" viewBox="0 0 100 38" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${p>=.5?"#2ee6a8":"#ff6b7a"}" stroke-width="2" stroke-linejoin="round"/></svg>`}
-const $=id=>document.getElementById(id);
-$("voice").onclick=()=>{voice=!voice;$("voice").textContent=voice?"🔊 Voice":"🔇 Voice";if(voice)speak("Seven Knights voice on")};
-$("sound").onclick=()=>{sound=!sound;$("sound").textContent=sound?"🔊 Sound":"🔇 Sound";if(sound)beep()};
-function speak(t){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch(e){}}
-function beep(){try{audioCtx=audioCtx||new AudioContext();audioCtx.resume();const o=audioCtx.createOscillator();o.frequency.value=880;o.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.15)}catch(e){}}
-$("testvoice").onclick=()=>{beep();speak("Seven Knights voice announcing works")};
+const term=document.getElementById('term'),seen=new Set();let booted=false,rtt=null;
 const STREAM="https://dad-pc.tail7aa3c9.ts.net:10000/stream";
-function render(s){
-  if(s.server_ms&&!window._rtt)$("latency").textContent="● stream";
-  $("wallet").textContent="$"+Number(s.wallet||0).toFixed(2);
-  $("stake").textContent="$"+Number(s.stake||1).toFixed(2);
-  const ums=s.server_ms||s.published*1000;
-  $("updated").textContent=new Date(ums).toLocaleTimeString()+"."+String(ums%1000).padStart(3,"0");
-  const age=Math.round(Date.now()/1000-s.heartbeat);
-  $("alive").textContent=age<180?"● online":"○ "+age+"s ago";const md=s.mode||(s.paper?"PAPER":"LIVE");$("mode").textContent=md;$("modepill").textContent=md;
-  $("agents").innerHTML=Object.entries(s.agents||{}).sort().map(([c,a])=>{
-   const p=a.p_up,up=p>=.5,L=a.learning||{};
-   return `<div class="card"><h2>⚔️ ${c}</h2><div class="p ${up?'up':'down'}">${p==null?'—':Math.round(p*100)+'% '+(up?'UP':'DOWN')}</div><div class="meter"><i style="width:${p==null?50:Math.round(p*100)}%"></i></div>${spark(c,p)}
-   <div class="meta">asks ${JSON.stringify(a.asks)} · move ${a.move_pct}%<br>model ${a.model||''}<br>learning settled ${L.settled??0} · accuracy ${L.accuracy??'—'} · brier ${L.brier??'—'}</div>
-   <div class="reason">${(a.reason||'').replace(/</g,'&lt;')}</div></div>`}).join("");
-  const pos=Object.entries(s.positions||{});
-  $("pos").innerHTML=pos.length?pos.map(([c,p])=>`${c.toUpperCase()} ${p.side} entry ${p.entry} bid ${p.bid} <b class="${p.profit_pct>=0?'up':'down'}">${p.profit_pct}%</b> tau ${p.tau}s`).join("<br>"):"none";
-  $("trades").innerHTML=(s.trades||[]).slice().reverse().map(t=>t.type==="cashout"
-   ?`<tr><td>${t.coin}</td><td colspan="4">💰 CASHOUT ${t.side} @ ${t.bid}</td><td>✓</td></tr>`
-   :`<tr><td>${t.coin}</td><td>${t.side}</td><td>${t.ask}</td><td>${t.prob}</td><td>${t.limit}</td><td>${t.filled?'✓':'—'}</td></tr>`).join("");
-  $("log").textContent=(s.log||[]).join("\n");$("log").scrollTop=1e9;
-  (s.trades||[]).forEach(t=>{const sig=JSON.stringify(t);if(!seenTrades.has(sig)){seenTrades.add(sig);
-   if(baselined&&(t.filled||(t.type==="cashout"&&t.verified))){if(sound)beep();if(voice)speak(t.type==="cashout"?`Cash out ${t.coin} ${t.side}`:`${t.coin} ${t.side} filled`)}}});
-  baselined=true;
-}
-async function load(){try{render(await(await fetch("state.json?t="+Date.now())).json())}catch(e){$("alive").textContent="○ reconnecting"}}
-load();
-try{const es=new EventSource(STREAM);
- es.addEventListener("state",e=>render(JSON.parse(e.data)));
- es.addEventListener("ping",e=>{const d=JSON.parse(e.data);$("latency").textContent="● stream"+(window._rtt?" ~"+window._rtt+"ms RTT":"")+" · "+new Date(d.server_ms).toLocaleTimeString()+"."+String(d.server_ms%1000).padStart(3,"0")});
- es.onerror=()=>{$("latency").textContent="○ reconnecting (5s fallback)"};
-}catch(e){}
-setInterval(load,5000);
-async function rtt(){try{const t=performance.now();await fetch("https://dad-pc.tail7aa3c9.ts.net:10000/health?t="+Date.now(),{cache:"no-store"});window._rtt=Math.round(performance.now()-t)}catch(e){}}
-rtt();setInterval(rtt,5000);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function cls(l){l=l.toLowerCase();if(/error|fail|loss|traceback|exception/.test(l))return'bad';if(/warn|skip|stale|no.fill|discarded/.test(l))return'warn';if(/fill|win|announce ok|paper|longshot/.test(l))return'ok';return''}
+function line(html,c=''){const d=document.createElement('div');if(c)d.className=c;d.innerHTML=html;term.appendChild(d);
+ while(term.children.length>600)term.firstChild.remove();term.scrollTop=term.scrollHeight}
+function cursor(){document.getElementById('cur')?.remove();const d=document.createElement('div');d.id='cur';
+ d.innerHTML='<span class="prompt">PS C:\\Users\\mknig\\PolyPaperLive\\seven_llm&gt;</span> <span id="cursor"></span>'+(rtt?' <span class="dim">stream ~'+rtt+'ms RTT</span>':'');
+ term.appendChild(d);term.scrollTop=term.scrollHeight}
+function boot(mode){if(booted)return;booted=true;
+ line('Windows PowerShell','dim');line('Copyright (C) Microsoft Corporation. All rights reserved.','dim');line('');
+ line('<span class="prompt">PS C:\\Users\\mknig\\PolyPaperLive\\seven_llm&gt;</span> <span class="cmd">python seven_llm_agent.py</span>');
+ line('⚔ SEVEN KNIGHTS — 7 LLM agents · BTC ETH SOL XRP DOGE BNB HYPE','gold');
+ line('mode='+esc(mode||'PAPER')+'  longshot-only  hold-to-settlement  announcer=on  direct SSE stream','ok');line('')}
+function render(s){boot(s.mode);
+ for(const l of (s.log||[]))if(!seen.has(l)){seen.add(l);line(esc(l),cls(l))}
+ if(s.agents)for(const [coin,a] of Object.entries(s.agents)){const k='a:'+coin+':'+a.ts;
+  if(a.ts&&!seen.has(k)){seen.add(k);line(esc(coin.toUpperCase())+' p_up='+esc(a.p_up)+' asks='+esc(JSON.stringify(a.asks))+' move='+esc(a.move_pct)+'%  '+esc(a.reason||''),'dim')}}
+ cursor()}
+async function measure(){try{const t=performance.now();await fetch("https://dad-pc.tail7aa3c9.ts.net:10000/health?t="+Date.now(),{cache:'no-store'});
+ rtt=Math.round(performance.now()-t);cursor()}catch(e){}}
+const es=new EventSource(STREAM);
+es.addEventListener('state',e=>{try{render(JSON.parse(e.data))}catch(_){}});
+es.addEventListener('ping',()=>{});
+es.onerror=()=>{ /* EventSource auto-reconnects; fallback snapshot only while down */
+ fetch('state.json?ts='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(render).catch(()=>{boot('PAPER');cursor()})};
+measure();setInterval(measure,15000);
 </script></body></html>
