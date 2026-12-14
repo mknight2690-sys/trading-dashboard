@@ -39,10 +39,18 @@ function render(s){boot(s.mode);
  cursor()}
 async function measure(){try{const t=performance.now();await fetch("https://dad-pc.tail7aa3c9.ts.net:10000/health?t="+Date.now(),{cache:'no-store'});
  rtt=Math.round(performance.now()-t);cursor()}catch(e){}}
-const es=new EventSource(STREAM);
-es.addEventListener('state',e=>{try{render(JSON.parse(e.data))}catch(_){}});
-es.addEventListener('ping',()=>{});
-es.onerror=()=>{ /* EventSource auto-reconnects; fallback snapshot only while down */
- fetch('state.json?ts='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(render).catch(()=>{boot('PAPER');cursor()})};
+let es=null,lastMsg=Date.now();
+function fallback(){fetch('state.json?ts='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(render).catch(()=>{boot('PAPER');cursor()})}
+function connect(){es=new EventSource(STREAM);
+ es.addEventListener('state',e=>{lastMsg=Date.now();try{render(JSON.parse(e.data))}catch(_){}});
+ es.addEventListener('ping',()=>{lastMsg=Date.now()});
+ es.onerror=()=>{fallback()}} /* EventSource auto-reconnects; fallback snapshot only while down */
+/* Watchdog: a half-open/background-throttled stream never fires onerror,
+   so the page looks alive (blinking cursor) while frozen. State normally
+   arrives ~2-3x/sec, so 10s of silence means stalled: force reconnect. */
+function watchdog(){if(Date.now()-lastMsg>10000){line('[stream stalled — reconnecting]','warn');
+ try{es.close()}catch(_){} lastMsg=Date.now();connect();fallback()}}
+connect();setInterval(watchdog,3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)watchdog()});
 measure();setInterval(measure,15000);
 </script></body></html>
