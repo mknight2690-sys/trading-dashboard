@@ -1,5 +1,4 @@
 .env
-nous_keys.txt
 *.jsonl
 bill_paper_state.json
 bill_watch.json

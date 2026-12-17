@@ -1,0 +1,14 @@
+{
+  "author": "Bill Knight & Ted Knight",
+  "description": "KnightHand - Bill & Ted Polymarket 5-minute trader (Paper + Live)",
+  "devDependencies": {
+    "electron": "^33.2.0"
+  },
+  "main": "src/main.js",
+  "name": "knighthand",
+  "productName": "KnightHand",
+  "scripts": {
+    "start": "electron ."
+  },
+  "version": "1.1.0"
+}

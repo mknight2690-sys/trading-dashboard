@@ -1,0 +1,10 @@
+{
+  "name": "bishop-trader",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bishop Knight - Hyperliquid paper trader (separate component, paper only)",
+  "main": "bishop_trader.js",
+  "scripts": {
+    "start": "node bishop_trader.js"
+  }
+}

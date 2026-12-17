@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Trader bet hand. the operator Dec17 01:22 EST: all bots off, the trader watches
-bars and bets himself. Fresh the trader paper $95 epoch1 + live 68c resting bet.
+"""Bill Knight bet hand. the operator Dec17 01:22 EST: all bots off, Bill watches
+bars and bets himself. Fresh Bill paper $95 epoch1 + live resting-limit resting bet.
 Reuses verified quant/bar/judge/resting code from seven_llm_agent by import;
-NO knight LLMs, NO the trader/other bots/other bots/Nov28 paper fills. Voice = the trader only.
+Automation + learning fills only; no other bots. Voice = Bill only.
 the operator Dec17 02:20 EST scale-past-cap doctrine: when live bank reaches
 $1,000 stake cap, scale stake past cap +25% steps testing depth/
 slippage/fill-rate/ROI per step until something breaks, then back off
@@ -19,16 +19,16 @@ margin >=8bp AND close vs gamma priceToBeat same sign >=5bp); else
 keep polling q1s and log SETTLE-WAIT reason+outcomePrices each scan.
 Fallback settles are rechecked vs gamma final; disagreement corrects
 bank/W-L with a settle_correction event. Never expired >60s silent.
-the operator Dec17 opposite-side ban: the trader filled SOL Down opposite open SOL Up
+the operator Dec17 opposite-side ban: Bill filled SOL Down opposite open SOL Up
 same window (hedge both ways locks a loss). Opposite-side fill same coin
 same window banned while a position is open; flip only next window.
 the operator Dec17 03:34 EST: 'Use scripts so trade numbers don't fall'
 (supersedes zero-automation same minute). Script execution KEEPS
-same trade numbers; the trader judgment encoded in script: learning-ranked,
+same trade numbers; Bill judgment encoded in script: learning-ranked,
 probation half-stake, direction/opposite caps. Tightened per learning
 evidence: seven_fav killed (n4 ROI-67%), losing groups n>=5 ROI<=-10%
 half-staked (sol/xrp/snapping_down/ask.85-.92 join btc/score7+).
-68c resting stays armed per the operator standing order.
+resting-limit resting stays armed per the operator standing order.
 the operator Dec17 02:56 EST learning loop: learn as you go, same amount of
 trades, higher winner percentage with time. Every settle updates
 per-tier/score-band/ask-band/bar-shape/coin stats in bill_learning.json;
@@ -50,17 +50,28 @@ HB = os.path.join(HERE, "bill_heartbeat.json")
 LEARN = os.path.join(HERE, "bill_learning.json")
 CAND = os.path.join(HERE, "bill_candidates.json")
 APPR = os.path.join(HERE, "bill_approvals.json")
-ZERO_AUTOMATION = False  # the operator Dec17 04:45: previous automation back ON + keep learning; the trader still judges/badges q1m, approvals also honored
+PAUSE = os.path.join(HERE, "knighthand_pause.json")  # KnightHand app pause: no new fills, settle/scan/resting-limit continue
+OWNER = os.path.join(HERE, "knighthand_owner.json")
+ZERO_AUTOMATION = False  # the operator Dec17 04:45: previous automation back ON + keep learning; Bill still judges/badges q1m, approvals also honored
 AUTO_FILL = True  # the operator Dec17 04:45
 DRY = "--dry" in sys.argv
 LOCK = threading.Lock()
+LOOP_WATCHDOG = {"last": time.time()}  # the operator Dec17 08:30 fills dried up: loop hung 08:31:39, heartbeat frozen >60s until stale-check restart; self-watchdog exits for task RestartOnFailure instead of freezing fills
+def _loop_watchdog():
+    while True:
+        time.sleep(5)
+        stall = time.time() - LOOP_WATCHDOG["last"]
+        if stall > 40:
+            try: log(f"LOOP WATCHDOG stall {stall:.0f}s >40s, exiting for task restart (state saved, resting-limit resting resumes, no force)")
+            except Exception: pass
+            os._exit(3)
 
 def log(m):
     try: A.log("BILL-HAND " + str(m))
     except Exception: print(m, flush=True)
 
 def bill_announce(text):
-    t = str(text).replace("Trader reporting", "Trader reporting").replace("Trader", "Trader").replace("the trader", "the trader")
+    t = str(text).replace("Seven Knights reporting", "Bill Knight reporting").replace("Seven Knights", "Bill Knight").replace("Seven", "Bill")
     A.announce(t)
 
 def open_cost(st):
@@ -79,7 +90,7 @@ def load_state():
     try:
         st = json.load(open(STATE, encoding="utf-8-sig"))
     except Exception:
-        _bank=float(os.environ.get("PAPER_BANK_USD") or 95.0)
+        _bank = float(os.environ.get("PAPER_BANK_USD") or 95.0)
         st = {"epoch": 1, "bank_start": _bank, "cash": _bank, "equity": _bank, "bank": _bank, "wins": 0, "losses": 0,
               "fills": 0, "open": {}, "attempted": [], "started_ts": time.time()}
         save_state(st)
@@ -97,7 +108,7 @@ def save_state(st):
     os.replace(tmp, STATE)
 
 def alert(ev):
-    ev = dict(ev); ev.setdefault("ts", time.time()); ev.setdefault("who", "Trader")
+    ev = dict(ev); ev.setdefault("ts", time.time()); ev.setdefault("who", "Bill Knight")
     with open(ALERTS, "a", encoding="utf-8") as f: f.write(json.dumps(ev) + "\n")
     log(json.dumps(ev, default=str)[:400])
 
@@ -108,6 +119,13 @@ def alert(ev):
 _LEARN = None
 _LEARN_DIMS = ("tier", "score", "ask", "shape", "coin")
 _LEARN_W = {"tier": 1.0, "shape": 0.7, "coin": 0.7, "ask": 0.5, "score": 0.5}
+# Audit Dec17: seven_fav_early ROI -17.5% at n14 (then -32% n17 after the
+# 4-loss run, 4 of last 6 losses from this tier). Hard-disabled in code so
+# the hourly learning review can never resurrect it. seven_fav already killed.
+HARD_DISABLED_TIERS = ("seven_fav", "seven_fav_early")
+# Audit Dec17: cap same coin/side/window re-entries at 2 fills. The BNB Up
+# triple re-entry in one window turned one wrong read into three losses.
+MAX_SAME_COIN_SIDE_WINDOW_FILLS = 2
 
 def _score_band(s):
     s = s or 0
@@ -185,6 +203,10 @@ def load_learning():
     except Exception:
         _LEARN = _bootstrap_learn(_empty_learn())
         save_learning()
+    for _t in HARD_DISABLED_TIERS:
+        if _t not in _LEARN["disabled_tiers"]:
+            _LEARN["disabled_tiers"].append(_t)
+        _LEARN["probation"].pop(_t, None)
     return _LEARN
 
 def save_learning():
@@ -278,7 +300,7 @@ def learn_review(force=False, bank=None):
             bits.append("probation " + ", ".join(sorted(L["probation"])))
         if adj:
             bits.append("half stake " + ", ".join(sorted(adj)))
-        bill_announce("Trader learning. " + ("; ".join(bits) or "ranking updated")
+        bill_announce("Bill Knight learning. " + ("; ".join(bits) or "ranking updated")
                       + (f". Bank {bank:.2f} dollars." if bank else "."))
     return L
 
@@ -294,7 +316,7 @@ def learn_rank(r):
 
 def learn_mult(r):
     L = load_learning()
-    if str(r.get("tier")) in L["disabled_tiers"]:
+    if str(r.get("tier")) in HARD_DISABLED_TIERS or str(r.get("tier")) in L["disabled_tiers"]:
         return 0.0
     mult = 1.0
     if str(r.get("tier")) in L["probation"]:
@@ -307,6 +329,7 @@ def learn_mult(r):
 
 SETTLE_WAIT_LOG = {}
 OPPOSITE_LOG = {}
+REENTRY_LOG = {}
 
 def _gamma_detail(coin, window):
     # Gamma resolution detail: decisive via finalPrice vs priceToBeat
@@ -479,7 +502,7 @@ def settle(st):
                 f"source={source} bank={st['equity']}")
             learn_record(o, won, pnl, key)
             if not DRY:
-                bill_announce(f"Trader {'winner' if won else 'loser'}. {o['coin'].upper()} {o['side']} paper {'profit' if won else 'loss'} {abs(pnl):.2f} dollars. Bank {st['equity']:.2f} dollars.")
+                bill_announce(f"Bill Knight {'winner' if won else 'loser'}. {o['coin'].upper()} {o['side']} paper {'profit' if won else 'loss'} {abs(pnl):.2f} dollars. Bank {st['equity']:.2f} dollars.")
         for r, actual_won, pnl_new, det in corrections:
             alert({"event": "settle_correction", "bet_id": r["bet_id"], "coin": r["coin"],
                    "side": r["side"], "window": r["window"], "won": actual_won,
@@ -491,7 +514,7 @@ def settle(st):
             log(f"SETTLE-CORRECTION {r['coin']} {r['side']} window={r['window']} "
                 f"fallback won={r['won']} gamma won={actual_won} bank={st['equity']}")
             if not DRY:
-                bill_announce(f"Trader correction. {r['coin'].upper()} {r['side']} actually {'won' if actual_won else 'lost'}. Bank {st['equity']:.2f} dollars.")
+                bill_announce(f"Bill Knight correction. {r['coin'].upper()} {r['side']} actually {'won' if actual_won else 'lost'}. Bank {st['equity']:.2f} dollars.")
     else:
         sync_bank(st)
     return st
@@ -527,7 +550,7 @@ def scan_once(st):
                          "suggested_stake": None,
                          "verdict": j.get("verdict"), "score": j.get("score"), "tier": j.get("tier"),
                          "band": j.get("band"), "confluences": j.get("confluences"),
-                         "invalidation": j.get("invalidation"), "dirt": bool(0.05<=ask<=0.16), "gap_band": bool(0.16<ask<0.35), "resting68_eligible": bool(0.05<=ask<=0.16 and (gate or 0)>=0.80 and (pcs or 0)>=0.80 and (opp is not None and opp<0.92) and (osc is not None and osc>=0) and (j.get("score") or 0)>=7)})
+                         "invalidation": j.get("invalidation"), "dirt": bool(0.05<=ask<=0.16), "gap_band": bool(0.16<ask<0.35), "resting_eligible": bool(0.05<=ask<=0.16 and (gate or 0)>=0.80 and (pcs or 0)>=0.80 and (opp is not None and opp<0.92) and (osc is not None and osc>=0) and (j.get("score") or 0)>=7)})
         return out
     with ThreadPoolExecutor(max_workers=7) as ex:
         for out in ex.map(coin_rows, list(toks.items())): rows.extend(out)
@@ -538,7 +561,7 @@ def write_candidates(st, rows, window=None, tau=None):
       "tau":rows[0]["tau"] if rows else (round(tau,1) if tau is not None else None),"bank":st["equity"],"cash":st["cash"],
       "wins":st["wins"],"losses":st["losses"],"open":list(st["open"].values()),
       "zero_automation":False,"auto_fill":True,"manual_only":False,
-      "approval_format":{"file":"bill_approvals.json","shape":{"approvals":[{"id":"unique","coin":"btc","side":"Up","window":0,"max_ask":0.50,"stake":2.50,"ts":0,"expires_ts":0}]},"expiry_s":60,"note":"the trader personally judges each candidate; no approval = no bet"},
+      "approval_format":{"file":"bill_approvals.json","shape":{"approvals":[{"id":"unique","coin":"btc","side":"Up","window":0,"max_ask":0.50,"stake":2.50,"ts":0,"expires_ts":0}]},"expiry_s":60,"note":"Bill personally judges each candidate; no approval = no bet"},
       "candidates":sorted(rows,key=lambda r:-(r.get("score") or -9))}
     tmp=CAND+".tmp"
     with open(tmp,"w",encoding="utf-8") as f: json.dump(snap,f,indent=1,default=str)
@@ -561,7 +584,7 @@ def load_approvals(st):
 
 
 def maybe_fill(st, rows):
-    # Trader hand fence on top of judge: no collapsed model, bar-honor binds.
+    # Bill hand fence on top of judge: no collapsed model, bar-honor binds.
     def late_fav(r):
         # the operator Dec17 01:46: late favs favouring one side <=60s not bet.
         # Why missed: judge PASSed 13/13 evidence shapes, pcons None/0.58-0.78
@@ -581,7 +604,7 @@ def maybe_fill(st, rows):
                     "snapping_up", "snapping_down", "leaning_up", "leaning_down")
                 and (r["osc"] is None or r["osc"] >= -0.20))
     def open_season(r):
-        # tau<35 / tau>240: judge hard-PASSes; the trader may still bet righteous
+        # tau<35 / tau>240: judge hard-PASSes; Bill may still bet righteous
         # only, test-small: late fav (bill_late_fav above), or
         # early fav prob>=.85 edge>=.08 bar aligned. Never force.
         if r["tau"] < 35:
@@ -628,7 +651,7 @@ def maybe_fill(st, rows):
         if r["verdict"] == "TEST-SMALL" or r["bar_action"] == "test_small": _m *= 0.5
         r["suggested_stake"] = round(max(1.0, 0.05*st["equity"]) * _m, 2)
     _now=A.synced_now(); _w=int(_now); _w-=_w%300; write_candidates(st, rows, window=_w, tau=_w+300-_now)
-    if True:  # automation ON + the trader manual approvals both honored
+    if True:  # automation ON + Bill manual approvals both honored
         apprs=load_approvals(st); approved=[]
         for a in apprs:
             for r in rows:
@@ -639,6 +662,11 @@ def maybe_fill(st, rows):
             else:
                 log(f"APPROVAL unmatched/expired-price {a.get('coin')} {a.get('side')} window {a.get('window')} max_ask {a.get('max_ask')}")
         cands=(approved if ZERO_AUTOMATION else cands+approved)
+    try:
+        if json.load(open(PAUSE, encoding="utf-8-sig")).get("paused"):
+            if cands: log(f"KNIGHTHAND PAUSED: {len(cands)} candidate(s) held, no new fills (settlement + resting-limit continue)")
+            cands = []
+    except Exception: pass
     # the operator Dec17 01:44: multiple bets per window, incl same coin/side re-entry
     # when righteous shape re-forms. Caps: total open <=25% equity, per-coin
     # <=10% equity, 30s cooldown same coin-side. Gates unchanged, never force.
@@ -663,6 +691,13 @@ def maybe_fill(st, rows):
                 OPPOSITE_LOG[lk] = now
                 log(f"OPPOSITE skip {r['coin']} {r['side']} window {r['window']} open {opp_open[0]['side']} stake ${opp_open[0]['stake']:.2f} -- flip only next window")
             continue
+        _prefix = f"{r['window']}:{r['coin']}:{r['side']}:"
+        _prior = {k for k in (list(st.get("attempted", [])) + list(st.get("settled_keys", [])) + list(st["open"].keys())) if str(k).startswith(_prefix)}
+        if len(_prior) >= MAX_SAME_COIN_SIDE_WINDOW_FILLS:
+            if now - REENTRY_LOG.get(_prefix, 0) >= 30:
+                REENTRY_LOG[_prefix] = now
+                log(f"REENTRY-CAP skip {r['coin']} {r['side']} window {r['window']} already {len(_prior)} fills same coin/side/window (cap {MAX_SAME_COIN_SIDE_WINDOW_FILLS})")
+            continue
         if now - st["last_fill_ts"].get(f"{r['coin']}:{r['side']}", 0) < 30: continue
         open_stake = sum(x["stake"] for x in st["open"].values())
         coin_stake = sum(x["stake"] for x in st["open"].values() if x["coin"] == r["coin"])
@@ -672,7 +707,7 @@ def maybe_fill(st, rows):
                                 if x.get("window") == r["window"] and x["coin"] == r["coin"])
         base = max(1.0, 0.05 * st["equity"])
         mult = 1.0
-        if r["tier"] in ("seven_fav", "seven_fav_early", "bill_favhi"): mult = 0.5
+        if r["tier"] in ("seven_fav", "seven_fav_early", "bill_favhi", "bill_bar_fav_early"): mult = 0.5  # Dec17 08:55 audit: bar_fav_early ROI+1.4% n119 marginal, half-stake probation
         if r["band"] == "dirt" and ((r["gate_prob"] or 0) >= 0.80 or r.get("tier") in ("bill_bar_mid","bill_bar_fav_early","bill_mid_early","bill_favhi")) and (r["pcons_side"] or 0) >= 0.80 and 0.10 <= r["ask"] <= 0.16: mult = 1.5
         if r["verdict"] == "TEST-SMALL" or r["bar_action"] == "test_small": mult *= 0.5
         mult *= r.get("learn_mult", 1.0)
@@ -680,7 +715,7 @@ def maybe_fill(st, rows):
         sync_bank(st)
         if (open_stake + stake > 0.25 * st["equity"]
                 or coin_stake + stake > 0.10 * st["equity"]
-                or dir_window_stake + stake > 0.10 * st["equity"]
+                or dir_window_stake + stake > 0.05 * st["equity"]  # Dec17 08:55: 4 correlated Down -10% bank one window; same-side/window cap 10%->5%
                 or coin_window_stake + stake > 0.05 * st["equity"]
                 or stake > st["cash"]):
             log(f"CAP skip {r['coin']} {r['side']} ${stake} dir_window ${dir_window_stake:.2f} coin_window ${coin_window_stake:.2f} equity ${st['equity']:.2f}")
@@ -702,7 +737,7 @@ def maybe_fill(st, rows):
         alert({"event": "fill", "coin": r["coin"], "side": r["side"], "band": r["band"], "tier": r["tier"],
                "stake": stake, "ask": r["ask"], "prob": r["gate_prob"], "score": r["score"],
                "bar_shape": r["bar_shape"], "bar_fav_ours": r["bar_fav_ours"], "bank": st["equity"], "cash": st["cash"]})
-        bill_announce(f"Trader paper fill. {r['coin'].upper()} {r['side']} {stake:.2f} dollars at {r['ask']:.2f}. Bank {st['equity']:.2f} dollars.")
+        bill_announce(f"Bill Knight paper fill. {r['coin'].upper()} {r['side']} {stake:.2f} dollars at {r['ask']:.2f}. Bank {st['equity']:.2f} dollars.")
     return st
 
 def resting_worker():
@@ -717,14 +752,14 @@ def resting_worker():
 def main():
     try:
         import ctypes
-        ctypes.windll.kernel32.CreateMutexW(None, False, "TraderHandMutex")
+        ctypes.windll.kernel32.CreateMutexW(None, False, "BillBetHandMutex")
         if ctypes.windll.kernel32.GetLastError() == 183:
-            log("duplicate Trader hand blocked"); return
+            log("duplicate Bill hand blocked"); return
     except Exception: pass
     A.load_cfg(); A.sync_clock()
     st = load_state()
     learn_review(force=True, bank=st["equity"])
-    log(f"Trader hand online epoch{st.get('epoch',1)} paper bank {st['equity']} W{st['wins']}/L{st['losses']} dry={DRY} live68c armed={A.CFG.get('resting_limit_live_armed')}")
+    log(f"Bill hand online epoch{st.get('epoch',1)} paper bank {st['equity']} W{st['wins']}/L{st['losses']} dry={DRY} liveresting-limit armed={A.CFG.get('resting_limit_live_armed')}")
     threading.Thread(target=A.bar_sampler, daemon=True).start()
     threading.Thread(target=A.tickwise_bar_sampler, daemon=True).start()
     if DRY:
@@ -733,7 +768,9 @@ def main():
         print(json.dumps({"window": ts, "tau": round(tau, 1), "rows": rows[:14], "bank": st["equity"]}, default=str))
         return
     threading.Thread(target=resting_worker, daemon=True).start()
-    bill_announce(f"Trader reporting. Automation back on, learning as I go. Bank {st['equity']:.2f} dollars.")
+    LOOP_WATCHDOG["last"] = time.time()
+    threading.Thread(target=_loop_watchdog, daemon=True).start()
+    bill_announce(f"Bill Knight reporting. Automation back on, learning as I go. Bank {st['equity']:.2f} dollars.")
     save_state(st)
     last_snap = 0; scans = 0
     while True:
@@ -758,11 +795,18 @@ def main():
                     with open(tmp, "w", encoding="utf-8") as f: json.dump(snap, f, indent=1, default=str)
                     os.replace(tmp, SNAP)
                     with open(HB, "w", encoding="utf-8") as f:
-                        json.dump({"ts": time.time(), "who": "Trader", "bank": st["equity"], "cash": st["cash"],
-                                   "wins": st["wins"], "losses": st["losses"], "open": len(st["open"]), "scans": scans}, f)
+                        json.dump({"ts": time.time(), "who": "Bill Knight", "bank": st["equity"], "cash": st["cash"],
+                                   "wins": st["wins"], "losses": st["losses"], "open": len(st["open"]), "scans": scans,
+                                   "host": os.environ.get("COMPUTERNAME", "")}, f)
+                    with open(OWNER, "w", encoding="utf-8") as f:
+                        json.dump({"host": os.environ.get("COMPUTERNAME", ""), "ts": time.time(),
+                                   "app": "KnightHand", "bank": st["equity"]}, f)
         except Exception as e:
             log(f"loop err {e!r}")
-        time.sleep(max(0.0, 1.0 - (time.time() - _t0)))  # the operator Dec17 q1s every second
+        _dur = time.time() - _t0
+        if _dur > 8: log(f"SLOW LOOP {_dur:.1f}s scans={scans}")
+        LOOP_WATCHDOG["last"] = time.time()
+        time.sleep(max(0.0, 1.0 - _dur))  # the operator Dec17 q1s every second
 
 if __name__ == "__main__":
     main()

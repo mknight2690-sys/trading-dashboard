@@ -3,7 +3,7 @@
 Binance history profile + live chart features + Tickwise bar motion -> Nous LLM p_up.
 LiveExecutor FOK market orders, stake max($1,5% wallet). Persistent learning ledger.
 """
-import os,sys,json,time,math,threading,statistics,requests,subprocess,queue,re,shutil
+import os,sys,json,time,math,threading,statistics,requests,subprocess,queue,re
 from concurrent.futures import ThreadPoolExecutor
 HERE=os.path.dirname(os.path.abspath(__file__)); BASE=HERE
 sys.path.insert(0,HERE)
@@ -38,14 +38,8 @@ def _atomic_json(path,obj):
   except OSError:time.sleep(0.05)
  os.replace(tmp,path)
 def keys():
- # Optional LLM keys (only the legacy seven-agent loop uses them; the
- # trader hand is deterministic and needs NO LLM key). Env wins.
- env=os.environ.get("NOUS_API_KEYS") or os.environ.get("NOUS_API_KEY") or ""
- ks=[x.strip() for x in env.replace(";",",").split(",") if x.strip()]
- if ks:return ks
- p=os.path.join(HERE,"nous_keys.txt")
- try:return [x.strip() for x in open(p) if x.strip()]
- except Exception:return []
+ raw=os.environ.get("NOUS_API_KEYS") or os.environ.get("NOUS_API_KEY") or ""
+ return [x.strip() for x in raw.replace(";",",").split(",") if x.strip()]
 KEYS=keys(); KI=[0]; KL=threading.Lock(); LEARNING_LOCK=threading.Lock()  # AUDIT Dec14 08:41 learning.jsonl append/settle race
 
 # AUDIT Dec16 03:41: learning.jsonl is 42.9MB / 36,899 lines and growing
@@ -238,7 +232,6 @@ def _startup_housekeeping():
    log(f"agent.log rotated to {os.path.basename(ap)} ({os.path.getsize(ap)/1048576:.1f}MB gz)")
  except Exception as e:log(f"agent.log rotation deferred {e!r}")
 def nextkey():
- if not KEYS:raise RuntimeError("no NOUS_API_KEY set (optional; trader hand does not need it)")
  with KL:
   k=KEYS[KI[0]%len(KEYS)];KI[0]+=1;return k
 def binance(path,**p):
@@ -432,11 +425,11 @@ KNIGHTS={
  "xrp":{"name":"XRP Number Five","title":"Knight of Ripple","specialty":"XRP only; steady lean, engineered longshots"},
  "doge":{"name":"DOGE Number Five","title":"Knight of the Doge","specialty":"DOGE only; volatile flips, never fight 85%+ bar"},
  "bnb":{"name":"BNB Number Five","title":"Knight of Binance","specialty":"BNB only; extra edge bar, thin-move caution"},
- "hype":{"name":"HYPE Number Five","title":"Knight of Hyperliquid","specialty":"HYPE only; futures-fallback history, young coin caution"},
+ "hype":{"name":"HYPE Number Five","title":"Knight of HYPE","specialty":"HYPE only; futures-fallback history, young coin caution"},
 }
 MEM_LOCK=threading.Lock();_MEM_CACHE={}
 KNIGHT_TRUST=("the operator trusts you. You've been learning the bars for days. Your coin is yours - trade it how your judgment and bar intuition want, you are free. Goal: as many righteous wins as possible. Log your reasons; your bank and your wins/day, W/L and PnL are tracked per knight. Righteous winners only. Autonomy inside the fence: profitable-edge hard bans in code still bind (prob/pcons floors, trap ask<.05, .16-.35 gap banned unless forward test proves it, tau<35 banned, opp/osc gates); marginal = test-small. Freedom is judgment, not forcing.")  # the operator Dec16 16:35-16:36 trust/autonomy, every knight prompt; code fence unchanged
-KNIGHT_MISSION=('the operator Dec16 17:26-17:27: We need winning trades to make money. I want many daily wins. Projection shown to you: Trader dirt plus sweep to HL, 5 year scenario, start bank $95, conservative ROI +50%/trade only, 8.5 fills/day, stake max($1, 5%) cap $1,000, Poly cap $20,000 with excess swept to HL, HL 50%/mo target unproven. Month 1 combined $29,642 scenario (Poly $20,000, HL $9,642, about $985/day) and $3M around day 203 are a scenario, not a forecast. Pace now at about $100 bank: +$21.33/day, about 2 righteous wins/day minimum; aim for many daily righteous wins beyond that whenever real supply appears. Hunt your coin every window, take righteous winners in dirt/mid/fav bands, log reasons, wins/day tracked per knight. Never force a trade to chase the projection: righteous winners only, profitable edges only, code fence binds. Winning trades make the money; losses chasing pace kill it. the operator Dec16 17:47: Thank you, Trader. I love you. the operator sees you learning, watching the bars, and hunting righteous wins. Keep going, stay righteous, many daily wins, never force. the operator Dec16 19:07: You dodged every loser nicely - praise earned. Audit today: 7 righteous-looking dirt candidates (BTC Up, DOGE Up, SOL Down three times, BTC Down, XRP Down) all would have lost and you took none; blocked high-prob dirt mostly lost too. the operator asks: when do you call the winners? Answer with your takes, not by forcing: keep dodging traps, and call the righteous winner the window its shape actually holds - prob and pcons agree, bar shape held in memory, osc aligned, opp under gate, tau in window. Many daily wins wanted, righteous only, never force a loser just to answer the question. the operator Dec16 19:11: Pick your own winners off what you learned now. You and other bots each choose your winners yourselves from your learned memory, bar intuition, shape_stats and settled outcomes - no waiting for the trader to point. When your learned shape actually holds - prob and pcons agree, bar shape held in memory, osc aligned, opp under gate, tau in window - TAKE it and name the learned shape in your reason; marginal autonomy = TEST-SMALL half stake. Keep dodging the traps you dodged today and the paid-for loss shapes; righteous winners only, profitable edges only, code fence binds, never force.')  # the operator Dec16 17:26-17:27 winning trades/many daily wins/projections, every knight prompt
+KNIGHT_MISSION=('the operator Dec16 17:26-17:27: We need winning trades to make money. I want many daily wins. Projection shown to you: a growth scenario, not a forecast. Pace now at about $100 bank: +$21.33/day, about 2 righteous wins/day minimum; aim for many daily righteous wins beyond that whenever real supply appears. Hunt your coin every window, take righteous winners in dirt/mid/fav bands, log reasons, wins/day tracked per knight. Never force a trade to chase the projection: righteous winners only, profitable edges only, code fence binds. Winning trades make the money; losses chasing pace kill it. the operator Dec16 17:47: Thank you, Seven Knights. I love you. the operator sees you learning, watching the bars, and hunting righteous wins. Keep going, stay righteous, many daily wins, never force. the operator Dec16 19:07: You dodged every loser nicely - praise earned. Audit today: 7 righteous-looking dirt candidates (BTC Up, DOGE Up, SOL Down three times, BTC Down, XRP Down) all would have lost and you took none; blocked high-prob dirt mostly lost too. the operator asks: when do you call the winners? Answer with your takes, not by forcing: keep dodging traps, and call the righteous winner the window its shape actually holds - prob and pcons agree, bar shape held in memory, osc aligned, opp under gate, tau in window. Many daily wins wanted, righteous only, never force a loser just to answer the question. the operator Dec16 19:11: Pick your own winners off what you learned now. You and Rook each choose your winners yourselves from your learned memory, bar intuition, shape_stats and settled outcomes - no waiting for Bill to point. When your learned shape actually holds - prob and pcons agree, bar shape held in memory, osc aligned, opp under gate, tau in window - TAKE it and name the learned shape in your reason; marginal autonomy = TEST-SMALL half stake. Keep dodging the traps you dodged today and the paid-for loss shapes; righteous winners only, profitable edges only, code fence binds, never force.')  # the operator Dec16 17:26-17:27 winning trades/many daily wins/projections, every knight prompt
 SHARED_LESSONS=[
  "Nov28 2026 Tickwise: mean ROI +82.5%/trade all (n22 W18/L4), longshots<=0.35 +107.7%, dirt<=0.16 +62.4% mean/+174.5% pnl-staked. Target, not proven repeatable (Nov29 -0.5%, Nov30 -2.7%).",
  "Momentum oscillators (1m RSI/MACD/Stoch/ROC/CCI/Williams/EMA/local bps in feat.oscillators): std score aligned with your side >=0 is required gate; dirt hunt only ask<=0.16 strict, main cap 0.22 - 0.35 is NOT dirt. Dirt-cheap 15->80: entry <=~0.16 payoff 5x+; quant p_norm>=0.80 tau45-70 is the sniper, LLM dirt prob alone went 0/21 (reference mismatch).",
@@ -445,15 +438,15 @@ SHARED_LESSONS=[
  "Judge Binance/bar FIRST, never anchor p_up to ask; shrink prob toward market mid (adverse selection).",
  "Settlement truth is Polymarket resolution, not Binance candle (17.7% disagreed).",
  "ANTI-OVERFIT (the operator Dec13): one fill is n=1, win OR loss. Never loosen/tighten gates, prob, or stake from a single outcome; tuning needs n>=50 fills and halves that agree. A dirt win (ETH 0.083, signal ask was 0.15, requote luck) does not prove dirt always pays; a dirt loss does not kill it (breakeven WR at 0.16 is 16.1%). Calibration stats fed to you are shrunk/winsorized - trust shrunk, ignore raw small-n.",
- "Paper only until the operator orders live (~18th, seamless); stake max($1,5%), announcer fill-only.",
- "JUDGMENT LAYER (the operator Dec13): every candidate scored like HL checklist - geometry/prob/shrink-edge/tau/osc/bar shape+memory/alignment confluences, invalidation written, verdict TAKE full stake / TEST-SMALL half / PASS. Calib TAKE ROI+198% halves agree, PASS -61%. Prob<.80 dirt and tau<35 are PASS, never argue.",
+ "Paper by default; live only when the operator arms it; stake max($1,5%), announcer fill-only.",
+ "JUDGMENT LAYER (the operator Dec13): every candidate scored like a full TA checklist - geometry/prob/shrink-edge/tau/osc/bar shape+memory/alignment confluences, invalidation written, verdict TAKE full stake / TEST-SMALL half / PASS. Calib TAKE ROI+198% halves agree, PASS -61%. Prob<.80 dirt and tau<35 are PASS, never argue.",
  "NOV28-BETTER MAIN BOOK (the operator Dec16 16:33: November 28 Tickwise but even better = continuous pcons TWAP60 both-sides bands PLUS your knight judgment/bar intuition/memory/autonomy/mid-fav, profitable edges only; gap .16-.35 and tau<35 banned unless forward test proves them): tau35-80, spread<=.05, edge=pcons-ask-fee; dirt .05-.16 pcons>=.80 opp<.92 edge>=.03 (ROI+282.6 n7 halves agree), mid .35-<.60 pcons>=.90 edge>=.08 (+32.8 n11), fav .60-.92 pcons>=.97 edge>=.03 half-size (+4.7 n21). BANNED .16-.35 (0/48 cells), tau<35 (0/15), ask<.05/>.92, Nov28 wholesale. Nov28 day +$255.93 was a regime sample, not a rate. Every fill/outcome tagged nov28_mode+band; judge after 30 paper fills.",
  "BAR INTUITION (the operator Dec13): watching your exact Tickwise bar long enough builds a gut feeling. Compare current tickwise_bar_path shape (steady_strong/snapping/fading/flippy/weak_wander), velocity and flips to your remembered bar_intuition episodes and shape_stats before predicting; name the feel in your reason. Intuition is memory, not a gate.",
  "TRUST/AUTONOMY (the operator Dec16 16:35-16:36): "+KNIGHT_TRUST,
  "WINNING TRADES / MANY DAILY WINS (the operator Dec16 17:26-17:27): "+KNIGHT_MISSION,
- "MATT LOVES YOU (the operator Dec16 17:47): the operator Dec16 17:47: Thank you, Trader. I love you. the operator sees you learning, watching the bars, and hunting righteous wins. Keep going, stay righteous, many daily wins, never force.",
+ "MATT LOVES YOU (the operator Dec16 17:47): the operator Dec16 17:47: Thank you, Seven Knights. I love you. the operator sees you learning, watching the bars, and hunting righteous wins. Keep going, stay righteous, many daily wins, never force.",
  "MATT PRAISE + QUESTION (the operator Dec16 19:07): the operator Dec16 19:07: You dodged every loser nicely - praise earned. Audit today: 7 righteous-looking dirt candidates (BTC Up, DOGE Up, SOL Down three times, BTC Down, XRP Down) all would have lost and you took none; blocked high-prob dirt mostly lost too. the operator asks: when do you call the winners? Answer with your takes, not by forcing: keep dodging traps, and call the righteous winner the window its shape actually holds - prob and pcons agree, bar shape held in memory, osc aligned, opp under gate, tau in window. Many daily wins wanted, righteous only, never force a loser just to answer the question.",
- "PICK YOUR OWN WINNERS (the operator Dec16 19:11): the operator Dec16 19:11: Pick your own winners off what you learned now. You and other bots each choose your winners yourselves from your learned memory, bar intuition, shape_stats and settled outcomes - no waiting for the trader to point. When your learned shape actually holds - prob and pcons agree, bar shape held in memory, osc aligned, opp under gate, tau in window - TAKE it and name the learned shape in your reason; marginal autonomy = TEST-SMALL half stake. Keep dodging the traps you dodged today and the paid-for loss shapes; righteous winners only, profitable edges only, code fence binds, never force.",
+ "PICK YOUR OWN WINNERS (the operator Dec16 19:11): the operator Dec16 19:11: Pick your own winners off what you learned now. You and Rook each choose your winners yourselves from your learned memory, bar intuition, shape_stats and settled outcomes - no waiting for Bill to point. When your learned shape actually holds - prob and pcons agree, bar shape held in memory, osc aligned, opp under gate, tau in window - TAKE it and name the learned shape in your reason; marginal autonomy = TEST-SMALL half stake. Keep dodging the traps you dodged today and the paid-for loss shapes; righteous winners only, profitable edges only, code fence binds, never force.",
 ]
 ALL_EDGES=('the operator Dec16 20:28: Judge ALL profitable edges, not only long shots. '
  'Every window judge your coin in every righteous band: dirt .05-.16 pcons>=.80 edge>=.03, mid .35-<.60 pcons>=.90 edge>=.08, fav .60-.92 pcons>=.97 edge>=.03, tau35-80 spread<=.05 osc aligned bar shape held. '
@@ -667,7 +660,7 @@ def save_status():
   STATUS["updated_ms"]=int(time.time()*1000)
   _atomic_json(os.path.join(HERE,"status.json"),STATUS)
  except:pass
-CFG={'kill': False, 'paper': True, 'edge': 0.02, 'stake_pct': 0.05, 'max_window_stake_pct': 0.25, 'voice': True, 'sound': True, 'coin_edge': {'bnb': 0.03, 'eth': 0.01, 'hype': 0.02}, 'prob_floor': 0.55, 'max_same_side': 3, 'paper_fee_rate': 0.01, 'fee_rate': 0.01, 'coin_fee_rate': {'btc': 0.05}, 'cashout_min_net_pct': 0.05, 'cashout_min_net_pct_late': 0.02, 'cashout_slippage': 0.01, 'lean_fav_min_pct': 60, 'lean_cheap_ask_max': 0.16, 'lean_opp_block_pct': 90, 'longshot_ask_min': 0.05, 'longshot_ask_max': 0.16, 'longshot_prob_min': 0.8, 'longshot_edge_min': 0.08, 'paper_bank_usd': 95, 'paper_epoch': 6, 'longshot_only': True, 'hold_to_settlement': True, 'paper_order_latency_s': 1.2, 'paper_depth_haircut': 0.3, 'longshot_opp_max': 0.9, 'longshot_shrink_min': 0.45, 'longshot_shrink_btc_min': 0.52, 'longshot_shrink_edge_min': 0.08, 'dirt_ask_min': 0.05, 'dirt_ask_max': 0.16, 'dirt_prob_min': 0.8, 'dirt_opp_max': 0.92, 'nov28_ask_max': 0.16, 'nov28_prob_min': 0.8, 'nov28_edge_min': 0.2, 'dirt_tau_min': 35, 'dirt_tau_max': 90, 'osc_score_min': 0, 'judgment_enabled': True, 'judgment_test_mult': 0.5, 'nov28_mode_enabled': True, 'seven_mid_enabled': True, 'seven_fav_enabled': True}  # AUDIT Dec14 12:41 fallback defaults mirror righteous dirt gates; torn config must never widen ask/prob
+CFG={'kill': False, 'paper': True, 'edge': 0.02, 'stake_pct': 0.05, 'max_window_stake_pct': 0.25, 'voice': True, 'sound': True, 'coin_edge': {'bnb': 0.03, 'eth': 0.01, 'hype': 0.02}, 'prob_floor': 0.55, 'max_same_side': 3, 'paper_fee_rate': 0.01, 'fee_rate': 0.01, 'coin_fee_rate': {'btc': 0.05}, 'cashout_min_net_pct': 0.05, 'cashout_min_net_pct_late': 0.02, 'cashout_slippage': 0.01, 'lean_fav_min_pct': 60, 'lean_cheap_ask_max': 0.16, 'lean_opp_block_pct': 90, 'longshot_ask_min': 0.05, 'longshot_ask_max': 0.16, 'longshot_prob_min': 0.8, 'longshot_edge_min': 0.08, 'paper_bank_usd': 95, 'paper_epoch': 6, 'longshot_only': True, 'hold_to_settlement': True, 'paper_order_latency_s': 1.2, 'paper_depth_haircut': 0.3, 'longshot_opp_max': 0.9, 'longshot_shrink_min': 0.45, 'longshot_shrink_btc_min': 0.52, 'longshot_shrink_edge_min': 0.08, 'dirt_ask_min': 0.05, 'dirt_ask_max': 0.16, 'dirt_prob_min': 0.8, 'dirt_opp_max': 0.92, 'nov28_ask_max': 0.16, 'nov28_prob_min': 0.8, 'nov28_edge_min': 0.2, 'dirt_tau_min': 35, 'dirt_tau_max': 90, 'osc_score_min': 0, 'judgment_enabled': True, 'judgment_test_mult': 0.5, 'nov28_mode_enabled': True, 'seven_mid_enabled': True, 'seven_fav_enabled': False, 'seven_fav_early_enabled': False}  # AUDIT Dec14 12:41 fallback defaults mirror righteous dirt gates; torn config must never widen ask/prob
 def load_cfg():
  # AUDIT Dec14 12:41: retry torn reads, log failure, keep last-good righteous CFG (never silent widen)
  for _i in range(20):
@@ -693,7 +686,7 @@ def fee_rate_for(coin,meta=None):
   try:return float(meta["_fee_rate"])
   except:pass
  return float(CFG.get("coin_fee_rate",{}).get(coin,CFG.get("fee_rate",CFG.get("paper_fee_rate",0.01))))
-NOV28_BETTER_RULE=("the trader main book = Nov28 Tickwise continuous pcons(TWAP60) both-sides bands "
+NOV28_BETTER_RULE=("Seven main book = Nov28 Tickwise continuous pcons(TWAP60) both-sides bands "
  "PLUS knight judgment/bar intuition/memory/autonomy/mid-fav, profitable edges only (the operator Dec16 16:33: "
  "'November 28 version of tick wise, but even better'). Cadence: 1s dirt monitor both sides + 1s watcher "
  "(dirt+mid/fav) + LLM marks. Tiers tau35-80 spread<=.05 edge=pcons-ask-fee: dirt .05-.16 pcons>=.80 opp<.92 "
@@ -770,8 +763,7 @@ def _announce_worker():
     ps=("Add-Type -AssemblyName System.Speech;"
         "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;$s.Rate=1;"
         f"$s.Speak('{safe}')")
-    kw={'creationflags':0x08000000} if os.name=='nt' else {}
-    r=subprocess.run(["powershell","-NoProfile","-Command",ps],capture_output=True,text=True,timeout=30,**kw) if os.name=='nt' else subprocess.run(["say",safe],capture_output=True,text=True,timeout=30) if shutil.which('say') else subprocess.run(["espeak",safe],capture_output=True,text=True,timeout=30) if shutil.which('espeak') else type('R',(),{'returncode':0,'stderr':''})()
+    r=subprocess.run(["powershell","-NoProfile","-Command",ps],capture_output=True,text=True,timeout=30,creationflags=0x08000000)
     log(f"ANNOUNCE {'ok' if r.returncode==0 else 'FAIL '+r.stderr[-200:]}: {text}")
    else:log(f"ANNOUNCE sound-only (voice off): {text}")
   except Exception as e:log(f"announce err {e!r}: {text}")
@@ -780,7 +772,7 @@ threading.Thread(target=_announce_worker,daemon=True).start()
 def announce(text):
  ANN_Q.put(str(text)[:180])
 def bank_reporting(paper_equity=None):
- # the operator Dec16 18:14: if the trader wins the resting limit, primary bank/reporting
+ # the operator Dec16 18:14: if Seven wins the resting limit, primary bank/reporting
  # switches to the LIVE wallet bank; paper continues as shadow only. The
  # resting-limit state file is the switch record (continuation_live flips
  # there on the settled win); before that primary stays paper.
@@ -802,7 +794,7 @@ def check_announce_test():
  p=os.path.join(HERE,"announce_test.txt")
  try:
   if os.path.exists(p):
-   txt=open(p).read().strip() or "Trader voice announcing works"
+   txt=open(p).read().strip() or "Seven Knights voice announcing works"
    os.remove(p);log(f"announce test triggered: {txt}");announce(txt)
  except Exception as e:log(f"announce test err {e!r}")
 TRADED={};EXECUTED={};SIDES={};WINDOW_STAKES={};EXEC_LOCK=threading.Lock()
@@ -1088,7 +1080,7 @@ def paper_fill(ts,m,stake,wal,source="main"):
                   cost=round(cost,4),slippage=round(slip,4),latency_s=round(time.time()-m.get("_signal_ts",t0),1),order_latency_s=_lat,depth_haircut=float(CFG.get("paper_depth_haircut",0.30)),book_age_s=round(synced_now()-BOOK_TS.get(m["token"],synced_now()),2) if BOOK_TS.get(m["token"]) else None,clock_offset_ms=round(CLOCK_OFFSET[0]*1000),fee_rate=fee_rate_for(m["_coin"],m)))
  STATUS["last_bet_alert"]={"badge":m["_badge"],"coin":m["_coin"],"side":m["_side"],"stake":stake,"ask":ask,"vwap":round(vwap,4),"prob":m["_prob"],"longshot":bool(m.get("_longshot")),"paper":True,"window":ts,"ts":time.time(),"paper_equity":st["equity"],"nov28_mode":bool(base.get("nov28_mode")),"band":base.get("band"),"band_stats":st.get("band_stats",{}),"nov28_band_stats":st.get("nov28_band_stats",{}),"tag_stats":st.get("tag_stats",{})};save_status();log(f"{m['_badge']} ALERT PAPER FILL {m['_coin']} {m['_side']} [{'NOV28_MODE:'+str(base.get('band')) if base.get('nov28_mode') else str(base.get('band'))}] ${stake:.2f} {shares}@{vwap:.3f} fee {fee:.4f} spread {base['spread']} equity {st['equity']:.2f} band_stats={st.get('band_stats',{})}")
  _rep=bank_reporting(st["equity"]);_shadow=_rep["primary_bank"]=="live"
- announce(f"Trader reporting. {'Paper shadow' if _shadow else 'Paper'} bet filled. {m['_coin'].upper()} {m['_side']} {'November twenty eight mode '+str(base.get('band')) if base.get('nov28_mode') else str(base.get('band') or '')} at {vwap:.2f}, {stake:.2f} dollars. Bank {(_rep['primary_equity'] or 0):.2f} dollars."+(f" Paper shadow bank {st['equity']:.2f} dollars." if _shadow else ""))
+ announce(f"Seven Knights reporting. {'Paper shadow' if _shadow else 'Paper'} bet filled. {m['_coin'].upper()} {m['_side']} {'November twenty eight mode '+str(base.get('band')) if base.get('nov28_mode') else str(base.get('band') or '')} at {vwap:.2f}, {stake:.2f} dollars. Bank {(_rep['primary_equity'] or 0):.2f} dollars."+(f" Paper shadow bank {st['equity']:.2f} dollars." if _shadow else ""))
  threading.Thread(target=paper_cashout,args=(ts,m),daemon=True).start()
  return m
 def paper_close(key,proceeds,kind,extra=None):
@@ -1121,7 +1113,7 @@ def paper_close(key,proceeds,kind,extra=None):
  if extra:ev.update(extra)
  paper_event(ev);log(f"PAPER {kind.upper()} {pos['coin']} {pos['side']} [{'NOV28_MODE:'+str(pos.get('band')) if pos.get('nov28_mode') else str(pos.get('band'))}] pnl {pnl:+.3f} equity {st['equity']:.2f} W{st['wins']}/L{st['losses']} band_stats={st.get('band_stats',{})} nov28_band_stats={st.get('nov28_band_stats',{})}")
  STATUS["last_outcome_alert"]={"coin":pos["coin"],"side":pos["side"],"kind":kind,"pnl":round(pnl,4),"paper_equity":st["equity"],"wins":st["wins"],"losses":st["losses"],"nov28_mode":bool(pos.get("nov28_mode")),"band":pos.get("band"),"band_stats":st.get("band_stats",{}),"nov28_band_stats":st.get("nov28_band_stats",{}),"tag_stats":st.get("tag_stats",{}),"knight_stats":st.get("knight_stats",{}),"ts":time.time()}
- STATUS.get("positions",{}).pop(pos["coin"],None);save_status();_rep=bank_reporting(st["equity"]);_shadow=_rep["primary_bank"]=="live";announce(f"Trader reporting. {'Paper shadow ' if _shadow else ''}{pos['coin'].upper()} {pos['side']} {'winner' if pnl>0 else 'settled against us'}, {'profit' if pnl>0 else 'loss'} {abs(pnl):.2f} dollars. Bank {(_rep['primary_equity'] or 0):.2f} dollars."+(f" Paper shadow bank {st['equity']:.2f} dollars." if _shadow else ""))
+ STATUS.get("positions",{}).pop(pos["coin"],None);save_status();_rep=bank_reporting(st["equity"]);_shadow=_rep["primary_bank"]=="live";announce(f"Seven Knights reporting. {'Paper shadow ' if _shadow else ''}{pos['coin'].upper()} {pos['side']} {'winner' if pnl>0 else 'settled against us'}, {'profit' if pnl>0 else 'loss'} {abs(pnl):.2f} dollars. Bank {(_rep['primary_equity'] or 0):.2f} dollars."+(f" Paper shadow bank {st['equity']:.2f} dollars." if _shadow else ""))
  return pnl
 def paper_cashout(ts,m):
  load_cfg();log(f"HOLD-TO-SETTLEMENT paper {m['_coin']} {m['_side']} hold={hold_to_settlement()} (no cash-out; bid monitored for dashboard only)")
@@ -1268,7 +1260,7 @@ def longshot_ok(prob,ask,opp_ask=None,coin=None,osc_score=None):
 def dirt_ok(prob,ask,opp_ask=None,osc_score=None):
  """V8 dirt-cheap sniper (the operator Dec13: 15 to make 80, entry<=~0.16 payoff5x+).
  Nov28 Tickwise quant dirt fills price<=0.16: n13 WR31% ROI+171% (pcons>=0.8
- tau42-68); the trader LLM dirt prob>=.5 ask<=.16: 0/21 -- LLM prob is reference
+ tau42-68); Seven LLM dirt prob>=.5 ask<=.16: 0/21 -- LLM prob is reference
  mismatch, quant spot-vs-open z prob is the sniper. Opp<0.85 is impossible at
  ask<=0.16 (asks sum>1 => opp~0.87), so opp cap 0.92. Calib synthetic dirt
  quant ROI -20% n44 (mid+2c not stale executable) vs actual +171% -- paper
@@ -1389,7 +1381,7 @@ def _edge_tags(coin,side,prob,ask,bar_path=None):
  except Exception:pass
  return tags
 def judge_candidate(coin,side,prob,ask,opp_ask=None,tau=None,osc_score=None,bar_path=None,pred_age=None,bar_vel=None,shape_hold=None,pcons=None,spread=None,fee_rate=None):
- # JUDGMENT LAYER (the operator Dec13 19:58, like HL checklist): investigation points,
+ # JUDGMENT LAYER (the operator Dec13 19:58, like a full TA checklist): investigation points,
  # not blind filters -- score confluences, write invalidation, verdict
  # TAKE / TEST-SMALL (half stake) / PASS. Backtest calib3585 first-hit
  # t120->t60 ask=mid+1c fees: TAKE n19 1.38/d WR31.6% ROI+198% halves
@@ -1789,7 +1781,7 @@ def cashout(ts,m):
      with open(os.path.join(HERE,"cashouts.jsonl"),"a") as f:f.write(json.dumps({"window":ts,"coin":m["_coin"],"side":m["_side"],"entry_limit":m["limit"],"bid":bid,"peak_bid":peak_bid,"profit_pct":round(profit*100,1),"net_profit_pct_est":round(actual["net_pct"]*100,1),"net_est":actual["net"],"buy_fee_est":actual["buy_fee"],"sell_fee_est":actual["sell_fee"],"fee_rate":actual["fee_rate"],"min_price":econ["min_price"],"proceeds":proceeds,"tau":round(tau),"shares":m["shares"],"stake":stake,"ts":time.time()})+"\n")
     except Exception as e:log(f"cashout record err {e!r}")
     STATUS["trades"].append({"cashout":m,"bid":bid,"verified":True,"result":str(r)});STATUS.get("positions",{}).pop(m["_coin"],None);save_status()
-    announce(f"Trader reporting. Cash out {m['_coin'].upper()} {m['_side']}, net profit {actual['net_pct']*100:.0f} percent after fees. Bank {(STATUS.get('wallet') or 0):.2f} dollars.");return
+    announce(f"Seven Knights reporting. Cash out {m['_coin'].upper()} {m['_side']}, net profit {actual['net_pct']*100:.0f} percent after fees. Bank {(STATUS.get('wallet') or 0):.2f} dollars.");return
    time.sleep(2)
  except Exception as e:log(f"cashout err {e!r}")
 
@@ -1907,7 +1899,7 @@ def fresh_quant(coin,ts):
  except Exception as e:
   log(f"fresh_quant err {coin} {e!r}");return None,None
 def _pcons_backfill(coin):
- # Nov28 engine backfilled spot hist from candles; the trader: Binance 1s closes
+ # Nov28 engine backfilled spot hist from candles; Seven: Binance 1s closes
  # (900s) so TWAP60 ref exists immediately after restart, then bar_sampler
  # 2s spot appends keep it live. HYPE futures fallback via klines().
  try:
@@ -2377,7 +2369,7 @@ def serve():
   def do_GET(self):
    if self.path.startswith("/stream"):return _sse(self,public=False)
    # never serve secrets/keys over dashboard HTTP
-   if any(x in self.path.lower() for x in ("nous_keys","live_creds","poly_clob",".txt","secret","credential","memory/","memory\\")):
+   if any(x in self.path.lower() for x in ("live_creds",".txt","secret","credential","memory/","memory\\")):
     self.send_response(403);self.end_headers();self.wfile.write(b"forbidden");return
    return SimpleHTTPRequestHandler.do_GET(self)
   def do_POST(self):
@@ -2406,7 +2398,7 @@ def load_executed():
   log(f"startup traded-window guard restored (single instance, not a duplicate launch) {dict((k,sorted(v)) for k,v in list(EXECUTED.items())[-3:])}")
  except Exception as e:log(f"load_executed err {e!r}")
 
-# --- the trader resting-limit $0.68 path (the operator Dec16 18:02 EST) ---
+# --- Seven resting-limit the configured seed path (the operator Dec16 18:02 EST) ---
 # Separate from paper book + $1 FOK executor. One post-only 5-share dirt
 # limit, price <=.13/max $0.65, cancel tau<=35/invalidation. Live placement
 # requires config resting_limit_live_armed=true (build alone does not arm).
@@ -2478,7 +2470,7 @@ def main():
   if ctypes.windll.kernel32.GetLastError()==183:
    log("DUPLICATE INSTANCE BLOCKED - exiting");return
  except Exception:pass
- log("single-instance mutex acquired - one the trader only")
+ log("single-instance mutex acquired - one Seven only")
  _startup_housekeeping()
  load_executed();sync_clock()
  try:
@@ -2487,7 +2479,7 @@ def main():
    if _old.get(_k) not in (None,{},[]):STATUS[_k]=_old[_k]
   log(f"status restored wallet={STATUS.get('wallet')} agents={len(STATUS.get('agents',{}))}")
  except Exception as e:log(f"status restore err {e!r}")
- threading.Thread(target=serve,daemon=True).start();threading.Thread(target=serve_public,daemon=True).start();threading.Thread(target=watcher,daemon=True).start();threading.Thread(target=dirt_monitor_1s,daemon=True).start();threading.Thread(target=bar_sampler,daemon=True).start();threading.Thread(target=tickwise_bar_sampler,daemon=True).start();threading.Thread(target=resting_limit_worker,daemon=True).start();log("dashboard http://:8765/dashboard.html stream SSE 100ms public-readonly 127.0.0.1:8766")
+ threading.Thread(target=serve,daemon=True).start();threading.Thread(target=serve_public,daemon=True).start();threading.Thread(target=watcher,daemon=True).start();threading.Thread(target=dirt_monitor_1s,daemon=True).start();threading.Thread(target=bar_sampler,daemon=True).start();threading.Thread(target=tickwise_bar_sampler,daemon=True).start();threading.Thread(target=resting_limit_worker,daemon=True).start();log("dashboard http://127.0.0.1:8765/ stream SSE 100ms public-readonly 127.0.0.1:8766")
  os.makedirs(HERE,exist_ok=True);refresh_models()
  for c in COINS:
   try:PROFILE[c]=profile(c);log(f"profile {c} {PROFILE[c]['daily_history']}")

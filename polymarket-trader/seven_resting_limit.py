@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Trader resting-limit live path for the $0.68 Poly wallet.
+"""Seven Knights resting-limit live path for the the configured seed Poly wallet.
 
-the operator Dec 16 2026 18:02 EST authorized building this path; 18:09 EST he
-ordered it armed, stay live if the trader wins, and after a win remove the cap.
-18:14 EST: if the trader wins, switch primary bank/reporting to the live wallet
-bank; the paper book continues as shadow only.
-It is deliberately separate from the trader's paper book and from the $1-floored
+Operator-authorized live path. It is DISARMED by default
+(resting_limit_live_armed=false); arming is an explicit config choice.
+If the resting order fills and settles a win, primary bank/reporting
+switches to the live wallet bank; the paper book continues as shadow.
+It is deliberately separate from Seven's paper book and from the $1-floored
 FOK live executor.
 
 Hard fence (code, not prose):
@@ -13,11 +13,10 @@ Hard fence (code, not prose):
   $0.65, strictly below fresh ask (state orders_attempted, never reset here).
 - If that order fills and settles a WIN, continuation_live flips on in
   state: the one-order cap, $0.65 cost cap and $0.13 price cap are removed.
-  the trader stays live trading the winnings with normal righteous sizing --
+  The trader stays live trading the winnings with normal righteous sizing --
   stake max($1, 5% of fresh bank) capped $1,000, stacked setup 1.5x
   (cap 7.5% / $1,500) -- same righteous gates, one open order at a time.
 - post_only=True, expiration at tau=35, cancel at tau<=35 or invalidation
-- the operator Dec17 03:59 late sway: tau15-60, flippy flips>=5, favor swinging
   toward side (bar vel>0), dirt ask .05-.16, gate prob>=.80, model floors
   >=.50, edge>=.03, opp<.92, spread<=.05, osc>=0, score>=5, cancel tau<=10
 - fresh balance + zero existing open orders required before placement
@@ -26,7 +25,7 @@ Hard fence (code, not prose):
 import json, os, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = HERE
+BASE = os.path.dirname(HERE)
 STATE_PATH = os.path.join(HERE, "resting_limit_state.json")
 EVENTS_PATH = os.path.join(HERE, "resting_limit_alerts.jsonl")
 LOCK = threading.Lock()
@@ -44,7 +43,7 @@ DEFAULTS = {
     "resting_limit_prob_min": 0.80,
     "resting_limit_model_floor": 0.50,
     "resting_limit_score_min": 5,
-    # Continuation after a settled win (the operator Dec16 18:09-18:10): cap removed,
+    # Continuation after a settled win: cap removed,
     # normal righteous sizing stake max($1, 5% bank) cap $1,000, stacked 1.5x.
     "resting_limit_continuation_enabled": True,
     "resting_limit_stake_pct": 0.05,
@@ -52,8 +51,7 @@ DEFAULTS = {
     "resting_limit_stake_cap": 1000.0,
     "resting_limit_stacked_mult": 1.5,
     "resting_limit_max_stake_pct_bank": 0.25,
-    # the operator Dec16 18:14: after a settled win the LIVE wallet bank becomes
-    # the trader's primary bank for overview/voice/badges; paper = shadow.
+    # After a settled win the LIVE wallet bank becomes the primary bank for overview/voice/badges; paper = shadow.
     "resting_limit_switch_primary_bank_on_win": True,
 }
 
@@ -65,7 +63,7 @@ def cfg_get(cfg, key):
 def limit_price(ask, cfg=None, continuation=False):
     """One tick below ask.
 
-    Initial order: capped so 5 shares fit the $0.68 wallet (ask .14-.16 ->
+    Initial order: capped so 5 shares fit the the configured seed wallet (ask .14-.16 ->
     .13; ask .06 -> .05; ask .05 -> None below dirt floor). Continuation
     (after a win, cap removed): plain one tick below ask, ask .16 -> .15.
     """
@@ -108,7 +106,7 @@ def continuation_sizing(balance, px, c, cfg=None):
     if is_stacked(c):
         stake = round(stake * float(cfg_get(cfg, "resting_limit_stacked_mult")), 4)
     # Protect the bank: never stake more than 25% of it on one order
-    # (the trader's normal window cap), even with the $1 floor / stacked boost
+    # (the normal window cap), even with the $1 floor / stacked boost
     # on a tiny post-win bank.
     stake = min(stake, float(cfg_get(cfg, "resting_limit_max_stake_pct_bank")) * bal, bal)
     if px is None or float(px) <= 0:
@@ -221,7 +219,7 @@ def _items(paginator):
 
 
 class RestingLimit:
-    """Worker with injected the trader callbacks.
+    """Worker with injected Seven callbacks.
 
     scan_candidates(ts) -> [candidate dicts with token/coin/side/ask/opp/
     spread/osc/fresh_prob/pcons_side/judgment]
@@ -287,7 +285,7 @@ class RestingLimit:
 
     def _announce_bank(self, text):
         # Voice always ends with the LIVE wallet bank on this path; after
-        # the win switch that is also the trader's primary bank everywhere.
+        # the win switch that is also Seven's primary bank everywhere.
         try:
             bank = self.balance()
         except Exception:
@@ -402,7 +400,7 @@ class RestingLimit:
                 save_state(st)
                 event({"event": "post_unknown", "coin": c["coin"], "side": c["side"],
                        "window": ts, "error": repr(e)[:200]}, self.log)
-                self._announce_bank(f"Trader reporting. Resting limit post unknown for {c['coin'].upper()} {c['side']}. Reconciling, no second order.")
+                self._announce_bank(f"Seven Knights reporting. Resting limit post unknown for {c['coin'].upper()} {c['side']}. Reconciling, no second order.")
                 return st["order"]
             if not getattr(r, "ok", False) or not getattr(r, "order_id", None):
                 st["order"].update({"status": "rejected",
@@ -413,7 +411,7 @@ class RestingLimit:
                 event({"event": "rejected", "coin": c["coin"], "side": c["side"], "window": ts,
                        "code": st["history"][-1]["code"],
                        "message": st["history"][-1]["message"]}, self.log)
-                self._announce_bank(f"Trader reporting. Resting limit rejected for {c['coin'].upper()} {c['side']}. No fill.")
+                self._announce_bank(f"Seven Knights reporting. Resting limit rejected for {c['coin'].upper()} {c['side']}. No fill.")
                 return None
             st["order"].update({"status": "open", "order_id": str(r.order_id),
                                 "exchange_status": str(getattr(r, "status", "") or "")})
@@ -423,7 +421,7 @@ class RestingLimit:
                         "ask": c["ask"], "limit_price": px, "shares": shares,
                         "max_cost": cost, "balance_before": bal,
                         "continuation": cont, "stake": stake}, self.log)
-            self._announce_bank(f"Trader reporting. Live resting limit placed. {c['coin'].upper()} {c['side']} {shares} shares at {px:.2f}, max cost {cost:.2f} dollars.")
+            self._announce_bank(f"Seven Knights reporting. Live resting limit placed. {c['coin'].upper()} {c['side']} {shares} shares at {px:.2f}, max cost {cost:.2f} dollars.")
             return ev
 
     def _finish(self, st, order, status, extra=None):
@@ -471,7 +469,7 @@ class RestingLimit:
                 event({"event": "fill", "order_id": o["order_id"], "coin": o["coin"],
                        "side": o["side"], "window": window, "shares": matched,
                        "limit_price": o["limit_price"], "cost_est": o["fill_cost_est"]}, self.log)
-                self._announce_bank(f"Trader reporting. Live resting limit filled. {o['coin'].upper()} {o['side']} {matched:g} shares at {float(o['limit_price']):.2f}.")
+                self._announce_bank(f"Seven Knights reporting. Live resting limit filled. {o['coin'].upper()} {o['side']} {matched:g} shares at {float(o['limit_price']):.2f}.")
             # Cancel unfilled remainder at tau<=35 or on invalidation.
             if matched < total_shares and status not in ("canceled", "cancelled", "expired", "filled", "matched"):
                 cancel_reason = None
@@ -508,7 +506,7 @@ class RestingLimit:
                     done = self._finish(st, o, "cancelled_no_fill" if status.startswith("cancel") else "expired_no_fill")
                     event({"event": "no_fill", "order_id": o["order_id"], "coin": o["coin"],
                            "side": o["side"], "window": window, "status": done["status"]}, self.log)
-                    self._announce_bank(f"Trader reporting. Live resting limit {o['coin'].upper()} {o['side']} did not fill. No cost.")
+                    self._announce_bank(f"Seven Knights reporting. Live resting limit {o['coin'].upper()} {o['side']} did not fill. No cost.")
                     return done
                 o["size_matched"] = matched; save_state(st)
             # Settlement reconciliation for any fill.
@@ -547,14 +545,14 @@ class RestingLimit:
                     else:
                         st["live_losses"] = int(st.get("live_losses") or 0) + 1
                     done = self._finish(st, o, "settled", extra)
-                    cont_txt = (" Cap removed. the trader stays live trading the winnings, "
+                    cont_txt = (" Cap removed. The trader stays live trading the winnings, "
                                 "normal righteous sizing and gates. Primary bank "
                                 "switched to live. Paper continues as shadow."
                                 if first_win else
-                                (" the trader stays live. Primary bank is live, "
+                                (" Seven stays live. Primary bank is live, "
                                  "paper shadow." if won else ""))
                     bank = self._announce_bank(
-                        f"Trader reporting. Live resting limit {o['coin'].upper()} {o['side']} "
+                        f"Seven Knights reporting. Live resting limit {o['coin'].upper()} {o['side']} "
                         f"{'winner' if won else 'settled against us'}, {'profit' if pnl > 0 else 'loss'} {abs(pnl):.2f} dollars.{cont_txt}")
                     event({"event": "settled", "order_id": o["order_id"], "coin": o["coin"],
                            "side": o["side"], "window": window, "won": won, "pnl_est": pnl,
@@ -587,7 +585,7 @@ class RestingLimit:
                 if st.get("order"):
                     if now - self._last_poll >= 2:
                         self._last_poll = now; self.poll()
-                elif now - self._last_scan >= 2:  # Dec16 23:51 faster 68c q2s scan
+                elif now - self._last_scan >= 2:  # Dec16 23:51 faster resting-limit q2s scan
                     self._last_scan = now; self.maybe_place(ts, tau)
             except Exception as e:
                 self.log(f"RESTING-LIMIT worker err {e!r}")
