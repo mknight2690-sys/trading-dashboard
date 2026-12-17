@@ -73,7 +73,7 @@ main{max-width:1400px;margin:0 auto;padding:14px;display:grid;grid-template-colu
 .kv span{color:#9db4dd}
 footer{max-width:1100px;margin:0 auto;padding:0 14px;color:#9db4dd;font-size:12.5px;line-height:1.6;position:relative}
 footer a{color:#f0cd5a}
-@media(max-width:560px){.grid4{grid-template-columns:1fr 1fr}.bank{font-size:46px}.coins{grid-template-columns:1fr 1fr}h1{font-size:20px}}
+@media(max-width:560px){.grid4{grid-template-columns:1fr 1fr}.bank{font-size:46px}.coins{grid-template-columns:1fr 1fr}h1{font-size:20px}main{padding:10px}.card{padding:11px}.badges{margin-left:auto}.pv{font-size:10px}.tab{padding:8px 12px}}
 @media(max-width:380px){.coins{grid-template-columns:1fr}}
 </style></head><body>
 <header>
@@ -127,8 +127,8 @@ Nothing here guarantees profit. 5-minute binary markets can lose the full stake.
 <script>
 const COINS=['btc','eth','sol','xrp','doge','bnb','hype'];
 const STATE_URLS=[
- 'https://cdn.jsdelivr.net/gh/mknight2690-sys/trading-dashboard@live-data/live/state.json',
- 'https://raw.githubusercontent.com/mknight2690-sys/trading-dashboard/live-data/live/state.json'];
+ 'https://raw.githubusercontent.com/mknight2690-sys/trading-dashboard/live-data/live/state.json',
+ 'https://cdn.jsdelivr.net/gh/mknight2690-sys/trading-dashboard@live-data/live/state.json'];
 const $=id=>document.getElementById(id);
 const money=v=>v==null?'—':'$'+Number(v).toFixed(2);
 const sgn=v=>(v>=0?'+':'−')+'$'+Math.abs(v).toFixed(2);
