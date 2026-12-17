@@ -101,16 +101,17 @@
       "synopsis": "Bill & Ted Polymarket 5-minute trader (Paper + Live)",
       "maintainer": "Bill Knight <mknight2690-sys@users.noreply.github.com>",
       "executableName": "knighthand",
-      "artifactName": "KnightHand-Linux-${arch}.${ext}"
+      "artifactName": "KnightHand-Linux-x64.${ext}"
     },
     "appImage": {
-      "artifactName": "KnightHand-Linux-${arch}.${ext}"
+      "artifactName": "KnightHand-Linux-x64.${ext}"
     },
     "deb": {
-      "artifactName": "KnightHand-Linux-${arch}.${ext}",
+      "artifactName": "KnightHand-Linux-x64.${ext}",
       "depends": [
         "python3"
       ]
     }
-  }
+  },
+  "homepage": "https://mknight2690-sys.github.io/trading-dashboard/download/"
 }
