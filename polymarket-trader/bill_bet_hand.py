@@ -1,0 +1,770 @@
+# Sanitized public copy. All keys, tokens, wallet addresses and private
+# config live outside this repo (see config.example.json / .env.example).
+# Never commit real credentials.
+#!/usr/bin/env python3
+"""Bill Knight bet hand. Operator note Dec17 01:22 EST: all bots off, Bill watches
+bars and bets himself. Fresh Bill paper $95 epoch1 + live 68c resting bet.
+Reuses verified quant/bar/judge/resting code from seven_llm_agent by import;
+NO knight LLMs, NO Seven/Rook/Bishop/Nov28 paper fills. Voice = Bill only.
+Operator note Dec17 02:20 EST scale-past-cap doctrine: when live bank reaches
+$1,000 stake cap, scale stake past cap +25% steps testing depth/
+slippage/fill-rate/ROI per step until something breaks, then back off
+to last good size. Paper logs would-be depth. Paper sizing unchanged.
+Operator note Dec17 02:37 EST settle fix: settle at window close (+300, not +330),
+poll decisive outcome every scan in parallel per coin-window, idempotent
+settled_keys (never re-settle), atomic bank save before new stakes sized,
+settle latency logged. Audit epoch2: 31 fills=27 settled+4 open, bank
+exactly 95+settled PnL, no double-settle found.
+Operator note Dec17 02:40 EST settle lag: gamma outcomePrices can stay
+non-decisive >2min after close (DOGE/BTC/ETH window 02:35). If not
+decisive 15s after close, settle from reference (Binance 5m open->close
+margin >=8bp AND close vs gamma priceToBeat same sign >=5bp); else
+keep polling q1s and log SETTLE-WAIT reason+outcomePrices each scan.
+Fallback settles are rechecked vs gamma final; disagreement corrects
+bank/W-L with a settle_correction event. Never expired >60s silent.
+Operator note Dec17 opposite-side ban: Bill filled SOL Down opposite open SOL Up
+same window (hedge both ways locks a loss). Opposite-side fill same coin
+same window banned while a position is open; flip only next window.
+Operator note Dec17 03:34 EST: 'Use scripts so trade numbers don't fall'
+(supersedes zero-automation same minute). Script execution KEEPS
+same trade numbers; Bill judgment encoded in script: learning-ranked,
+probation half-stake, direction/opposite caps. Tightened per learning
+evidence: seven_fav killed (n4 ROI-67%), losing groups n>=5 ROI<=-10%
+half-staked (sol/xrp/snapping_down/ask.85-.92 join btc/score7+).
+68c resting stays armed per operator standing order.
+Operator note Dec17 02:56 EST learning loop: learn as you go, same amount of
+trades, higher winner percentage with time. Every settle updates
+per-tier/score-band/ask-band/bar-shape/coin stats in bill_learning.json;
+hourly evidence-only review ranks best shapes first (caps bind, never
+force), half-stakes losing groups, probation tiers die if their next
+20 settles ROI<=0. Voice/badge only when adjustments change.
+"""
+import json, os, sys, threading, time
+from concurrent.futures import ThreadPoolExecutor
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import seven_llm_agent as A
+
+STATE = os.path.join(HERE, "bill_paper_state.json")
+TRADES = os.path.join(HERE, "bill_paper_trades.jsonl")
+ALERTS = os.path.join(HERE, "bill_alerts.jsonl")
+SNAP = os.path.join(HERE, "bill_watch.json")
+HB = os.path.join(HERE, "bill_heartbeat.json")
+LEARN = os.path.join(HERE, "bill_learning.json")
+CAND = os.path.join(HERE, "bill_candidates.json")
+APPR = os.path.join(HERE, "bill_approvals.json")
+ZERO_AUTOMATION = False  # Operator note Dec17 04:45: previous automation back ON + keep learning; Bill still judges/badges q1m, approvals also honored
+AUTO_FILL = True  # Operator note Dec17 04:45
+DRY = "--dry" in sys.argv
+LOCK = threading.Lock()
+
+def log(m):
+    try: A.log("BILL-HAND " + str(m))
+    except Exception: print(m, flush=True)
+
+def bill_announce(text):
+    t = str(text).replace("Seven Knights reporting", "Bill Knight reporting").replace("Seven Knights", "Bill Knight").replace("Seven", "Bill")
+    A.announce(t)
+
+def open_cost(st):
+    return round(sum(x.get("cost",0) for x in (st.get("open") or {}).values()),4)
+
+def sync_bank(st):
+    # Operator note Dec17 bank fix: bank/equity = settled equity = cash + open cost.
+    # Cash alone is NOT bank. Legacy state: equity field held cash.
+    if "cash" not in st:
+        st["cash"] = round(st.get("equity",95.0),4)
+    st["equity"] = round(st["cash"] + open_cost(st),4)
+    st["bank"] = st["equity"]
+    return st
+
+def load_state():
+    try:
+        st = json.load(open(STATE, encoding="utf-8-sig"))
+    except Exception:
+        st = {"epoch": 1, "bank_start": 95.0, "cash": 95.0, "equity": 95.0, "bank": 95.0, "wins": 0, "losses": 0,
+              "fills": 0, "open": {}, "attempted": [], "started_ts": time.time()}
+        save_state(st)
+    # Idempotent settle migration: seed settled_keys from attempted fills
+    # no longer open, so a settled bet can never settle twice after restart.
+    if "settled_keys" not in st:
+        st["settled_keys"] = [k for k in st.get("attempted", []) if k not in (st.get("open") or {})]
+    st.setdefault("outcome_cache", {})
+    return sync_bank(st)
+
+def save_state(st):
+    sync_bank(st)
+    tmp = STATE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f: json.dump(st, f, indent=1)
+    os.replace(tmp, STATE)
+
+def alert(ev):
+    ev = dict(ev); ev.setdefault("ts", time.time()); ev.setdefault("who", "Bill Knight")
+    with open(ALERTS, "a", encoding="utf-8") as f: f.write(json.dumps(ev) + "\n")
+    log(json.dumps(ev, default=str)[:400])
+
+
+# --- Operator note Dec17 02:56 learning loop -------------------------------------
+# Same amount of trades, higher winner %: ranking + stake discipline,
+# never forcing, never loosening a righteous gate to chase count.
+_LEARN = None
+_LEARN_DIMS = ("tier", "score", "ask", "shape", "coin")
+_LEARN_W = {"tier": 1.0, "shape": 0.7, "coin": 0.7, "ask": 0.5, "score": 0.5}
+
+def _score_band(s):
+    s = s or 0
+    return "<0" if s < 0 else "0-2" if s <= 2 else "3-6" if s <= 6 else "7+"
+
+def _ask_band(a):
+    a = a or 0
+    return ("<.35" if a < .35 else ".35-.60" if a < .60 else ".60-.75"
+            if a < .75 else ".75-.85" if a < .85 else ".85-.92" if a <= .92 else ">.92")
+
+def _learn_keys(o):
+    return {"tier": str(o.get("tier")), "score": _score_band(o.get("score")),
+            "ask": _ask_band(o.get("ask")), "shape": str(o.get("bar_shape")),
+            "coin": str(o.get("coin"))}
+
+def _empty_learn():
+    return {"version": 1, "updated_ts": 0, "last_review_ts": 0,
+            "settled_ids": [], "stats": {d: {} for d in _LEARN_DIMS},
+            "tier_recent": {}, "probation": {}, "disabled_tiers": [],
+            "adjustments": {}, "reviews": []}
+
+def _learn_apply(L, o, won, pnl, sign=1):
+    stake = float(o.get("stake") or 0)
+    for dim, key in _learn_keys(o).items():
+        s = L["stats"][dim].setdefault(
+            key, {"n": 0, "w": 0, "l": 0, "stake": 0.0, "pnl": 0.0})
+        s["n"] += sign; s["w" if won else "l"] += sign
+        s["stake"] = round(s["stake"] + sign * stake, 4)
+        s["pnl"] = round(s["pnl"] + sign * pnl, 4)
+    if sign > 0:
+        rec = L["tier_recent"].setdefault(str(o.get("tier")), [])
+        rec.append([round(pnl, 4), round(stake, 4)])
+        L["tier_recent"][str(o.get("tier"))] = rec[-40:]
+        w = L["probation"].get(str(o.get("tier")))
+        if w is not None:
+            w["n"] += 1; w["pnl"] = round(w["pnl"] + pnl, 4)
+            w["stake"] = round(w["stake"] + stake, 4)
+
+def _bootstrap_learn(L):
+    # Rebuild from epoch trades+settled alerts so evidence starts now,
+    # not from zero. Join by bet_id, else coin/side/window in order.
+    try:
+        trades = [json.loads(x) for x in open(TRADES, encoding="utf-8", errors="ignore") if x.strip()]
+        alerts = [json.loads(x) for x in open(ALERTS, encoding="utf-8", errors="ignore") if x.strip()]
+    except Exception as e:
+        log(f"LEARN bootstrap read err {e!r}"); return L
+    by_id = {t.get("bet_id"): i for i, t in enumerate(trades) if t.get("bet_id")}
+    used = set()
+    for a in alerts:
+        if a.get("event") != "settled":
+            continue
+        idx = by_id.get(a.get("bet_id"))
+        if idx is None or idx in used:
+            idx = next((i for i, c in enumerate(trades) if i not in used
+                        and c.get("coin") == a.get("coin") and c.get("side") == a.get("side")
+                        and (a.get("window") is None or c.get("window") == a.get("window"))), None)
+        if idx is None:
+            continue
+        used.add(idx)
+        _learn_apply(L, trades[idx], bool(a.get("won")), float(a.get("pnl") or 0))
+        if a.get("bet_id"):
+            L["settled_ids"].append(a["bet_id"])
+    L["bootstrapped_settles"] = len(used)
+    log(f"LEARN bootstrap {len(used)} settled epoch trades")
+    return L
+
+def load_learning():
+    global _LEARN
+    if _LEARN is not None:
+        return _LEARN
+    try:
+        _LEARN = json.load(open(LEARN, encoding="utf-8-sig"))
+        for k, v in _empty_learn().items():
+            _LEARN.setdefault(k, v)
+    except Exception:
+        _LEARN = _bootstrap_learn(_empty_learn())
+        save_learning()
+    return _LEARN
+
+def save_learning():
+    L = load_learning(); L["updated_ts"] = time.time()
+    L["settled_ids"] = L["settled_ids"][-1000:]
+    tmp = LEARN + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(L, f, indent=1)
+    os.replace(tmp, LEARN)
+
+def learn_record(o, won, pnl, bet_id):
+    L = load_learning()
+    if bet_id and bet_id in L["settled_ids"]:
+        return
+    _learn_apply(L, o, won, pnl)
+    if bet_id:
+        L["settled_ids"].append(bet_id)
+    save_learning()
+    # Forward kill: probation tier dies on next-20 ROI<=0, checked at 20.
+    w = L["probation"].get(str(o.get("tier")))
+    if w and w["n"] >= 20:
+        learn_review(force=True)
+
+def learn_correction(o, was_won, now_won, pnl_old, pnl_new):
+    L = load_learning()
+    _learn_apply(L, o, was_won, pnl_old, sign=-1)
+    _learn_apply(L, o, now_won, pnl_new, sign=1)
+    save_learning()
+
+def _roi(s):
+    return (s["pnl"] / s["stake"]) if s and s.get("stake") else 0.0
+
+def learn_review(force=False, bank=None):
+    # Hourly, evidence-only. Adjustments: disabled tiers (kill rule),
+    # probation tiers (trailing-20 ROI<=0 at n>=20, or n>=2 ROI<=-50%:
+    # half-stake + forward next-20 kill watch), raised groups (dim key
+    # n>=5 ROI<=-10%: half-stake). Ranking does the rest. No gate loosens.
+    L = load_learning(); now = time.time()
+    if not force and now - L.get("last_review_ts", 0) < 3600:
+        return L
+    before = json.dumps({"d": L["disabled_tiers"], "p": sorted(L["probation"]),
+                         "a": L["adjustments"]}, sort_keys=True)
+    for tier, w in list(L["probation"].items()):
+        if w["n"] >= 20:
+            roi = w["pnl"] / w["stake"] if w["stake"] else 0.0
+            if roi <= 0 and tier not in L["disabled_tiers"]:
+                L["disabled_tiers"].append(tier)
+                log(f"LEARN KILL tier {tier} next-20 ROI {roi:+.1%} n={w['n']}")
+            del L["probation"][tier]  # survived or killed; re-arm below if still bad
+    for tier, s in L["stats"]["tier"].items():
+        if tier in L["disabled_tiers"]:
+            continue
+        if s["n"] >= 4 and _roi(s) <= -0.50:
+            L["disabled_tiers"].append(tier); L["probation"].pop(tier, None)
+            log(f"LEARN KILL tier {tier} n={s['n']} ROI {_roi(s):+.1%}")
+            continue
+        if tier in L["probation"]:
+            continue
+        rec = L["tier_recent"].get(tier, [])[-20:]
+        rec_roi = (sum(x[0] for x in rec) / sum(x[1] for x in rec)) if rec and sum(x[1] for x in rec) else 0.0
+        if (len(rec) >= 20 and rec_roi <= 0) or (s["n"] >= 2 and _roi(s) <= -0.50):
+            L["probation"][tier] = {"n": 0, "pnl": 0.0, "stake": 0.0,
+                                    "since_ts": now,
+                                    "reason": f"trailing{len(rec)} ROI {rec_roi:+.1%} n={s['n']} ROI {_roi(s):+.1%}"}
+    adj = {}
+    for dim in _LEARN_DIMS:
+        for key, s in L["stats"][dim].items():
+            if s["n"] >= 5 and _roi(s) <= -0.10:
+                adj[f"{dim}:{key}"] = {"stake_mult": 0.5, "n": s["n"],
+                                       "w": s["w"], "l": s["l"], "roi": round(_roi(s), 4)}
+    L["adjustments"] = adj
+    L["last_review_ts"] = now
+    summary = {d: {k: {"n": s["n"], "w": s["w"], "l": s["l"], "roi": round(_roi(s), 4)}
+                   for k, s in sorted(L["stats"][d].items())} for d in _LEARN_DIMS}
+    L["reviews"] = (L["reviews"] + [{"ts": now, "stats": summary,
+                     "probation": {k: v.get("reason") for k, v in L["probation"].items()},
+                     "disabled_tiers": list(L["disabled_tiers"]),
+                     "adjustments": adj}])[-50:]
+    save_learning()
+    after = json.dumps({"d": L["disabled_tiers"], "p": sorted(L["probation"]),
+                        "a": L["adjustments"]}, sort_keys=True)
+    log(f"LEARN review probation={list(L['probation'])} disabled={L['disabled_tiers']} raised={list(adj)}")
+    if after != before and not DRY:
+        alert({"event": "learning_review", "probation": list(L["probation"]),
+               "disabled_tiers": L["disabled_tiers"], "raised": adj,
+               "bank": bank})
+        bits = []
+        if L["disabled_tiers"]:
+            bits.append("killed " + ", ".join(L["disabled_tiers"]))
+        if L["probation"]:
+            bits.append("probation " + ", ".join(sorted(L["probation"])))
+        if adj:
+            bits.append("half stake " + ", ".join(sorted(adj)))
+        bill_announce("Bill Knight learning. " + ("; ".join(bits) or "ranking updated")
+                      + (f". Bank {bank:.2f} dollars." if bank else "."))
+    return L
+
+def learn_rank(r):
+    # Shrunk learned ROI across dims (prior ~$15 stake): best shapes
+    # take cap slots first, same fill count, no forcing.
+    L = load_learning(); total = 0.0
+    for dim, key in _learn_keys(r).items():
+        s = L["stats"][dim].get(key)
+        if s and s["stake"]:
+            total += _LEARN_W[dim] * (s["pnl"] / (s["stake"] + 15.0))
+    return round(total, 4)
+
+def learn_mult(r):
+    L = load_learning()
+    if str(r.get("tier")) in L["disabled_tiers"]:
+        return 0.0
+    mult = 1.0
+    if str(r.get("tier")) in L["probation"]:
+        mult *= 0.5
+    for dim, key in _learn_keys(r).items():
+        if f"{dim}:{key}" in L["adjustments"]:
+            mult *= 0.5
+    return max(0.5, mult)  # floor: discipline, not dust
+# --- end learning loop ---------------------------------------------------
+
+SETTLE_WAIT_LOG = {}
+OPPOSITE_LOG = {}
+
+def _gamma_detail(coin, window):
+    # Gamma resolution detail: decisive via finalPrice vs priceToBeat
+    # (market Chainlink reference) or outcomePrices >0.99. Prices/ptb are
+    # returned even when non-decisive so wait reasons can log them.
+    try:
+        r = A.S.get("https://gamma-api.polymarket.com/events",
+                    params={"slug": f"{coin}-updown-5m-{window}"}, timeout=3).json()
+        mk = r[0]["markets"][0]; meta = r[0].get("eventMetadata") or {}
+        prices = [float(x) for x in json.loads(mk.get("outcomePrices") or "[]")]
+        ptb = meta.get("priceToBeat"); final = meta.get("finalPrice")
+        out = None; source = None
+        if final is not None and ptb is not None:
+            out = 1 if float(final) >= float(ptb) else 0; source = "gamma_final"
+        elif prices and max(prices) > 0.99:
+            out = 1 if prices[0] > 0.99 else 0; source = "gamma_outcomePrices"
+        return {"out": out, "source": source, "prices": prices,
+                "ptb": ptb, "final": final, "closed": mk.get("closed")}
+    except Exception as e:
+        return {"out": None, "source": None, "prices": None, "ptb": None,
+                "final": None, "error": repr(e)[:120]}
+
+def _reference_outcome(coin, window, ptb):
+    # Reference fallback: Binance 5m candle open->close (same-venue margin,
+    # basis cancels) must be decisive >=8bp AND close vs gamma priceToBeat
+    # same sign >=5bp (Chainlink basis at open ran +8..19bp Dec17 02:35,
+    # so a flat/small margin can resolve either way -- never guess it).
+    try:
+        ks = A.klines(coin, "5m", 1, start_ms=int(window) * 1000)
+        if not ks or int(ks[0][0]) != int(window) * 1000:
+            return None, {"reason": "no reference candle for window"}
+        op = float(ks[0][1]); cl = float(ks[0][4])
+        margin = (cl / op - 1) * 10000
+        vs = None if ptb is None else (cl / float(ptb) - 1) * 10000
+        info = {"ref_open": op, "ref_close": cl, "margin_bp": round(margin, 2),
+                "vs_ptb_bp": None if vs is None else round(vs, 2)}
+        if abs(margin) < 8:
+            info["reason"] = f"reference margin {margin:.1f}bp < 8bp decisive"
+            return None, info
+        if vs is not None and (abs(vs) < 5 or (vs > 0) != (margin > 0)):
+            info["reason"] = f"basis disagree margin {margin:.1f}bp vs_ptb {vs:.1f}bp"
+            return None, info
+        return (1 if margin > 0 else 0), info
+    except Exception as e:
+        return None, {"reason": f"reference fetch err {e!r}"[:160]}
+
+def settle(st):
+    # Operator note Dec17 02:37 quicker/idempotent/atomic + 02:40 lag fallback.
+    # - Poll gamma every scan from window close (+300), parallel per coin-window.
+    # - Not decisive 15s after close: reference fallback (decisive margin only).
+    # - Still undecided: poll q1s, log SETTLE-WAIT reason+prices each scan.
+    # - Fallback settles rechecked vs gamma final; disagreement corrects bank.
+    # - settled_keys dedupe; bank saved atomically before alerts/sizing.
+    now = time.time()
+    st.setdefault("settled_keys", [])
+    st.setdefault("outcome_cache", {})
+    st.setdefault("fallback_settled", [])
+    settled_set = set(st["settled_keys"])
+    due = []
+    for key, o in list((st.get("open") or {}).items()):
+        if key in settled_set:
+            log(f"SETTLE dedupe skip already-settled {key}")
+            del st["open"][key]
+            continue
+        if now >= o["window"] + 300:
+            due.append((key, o))
+    # fallback records awaiting gamma-final confirmation (throttled q10s)
+    recheck = [r for r in st["fallback_settled"]
+               if not r.get("checked") and now - r.get("ts", 0) < 1800
+               and now - r.get("last_check", 0) >= 10]
+    need = sorted({(o["coin"], o["window"]) for _, o in due
+                   if f"{o['coin']}:{o['window']}" not in st["outcome_cache"]}
+                  | {(r["coin"], r["window"]) for r in recheck})
+    details = {}
+    if need:
+        def fetch(cw):
+            return cw, _gamma_detail(cw[0], cw[1])
+        with ThreadPoolExecutor(max_workers=min(7, len(need))) as ex:
+            for cw, det in ex.map(fetch, need):
+                details[cw] = det
+                if det.get("out") is not None:
+                    st["outcome_cache"][f"{cw[0]}:{cw[1]}"] = det["out"]
+        if len(st["outcome_cache"]) > 200:
+            for k in sorted(st["outcome_cache"], key=lambda k: int(k.split(":")[1]))[:-200]:
+                del st["outcome_cache"][k]
+    # reference fallback for due bets gamma has not decided 15s after close
+    ref_need = sorted({(o["coin"], o["window"]) for _, o in due
+                       if f"{o['coin']}:{o['window']}" not in st["outcome_cache"]
+                       and now >= o["window"] + 315})
+    refs = {}
+    if ref_need:
+        def fetch_ref(cw):
+            det = details.get(cw) or {}
+            return cw, _reference_outcome(cw[0], cw[1], det.get("ptb"))
+        with ThreadPoolExecutor(max_workers=min(7, len(ref_need))) as ex:
+            for cw, res in ex.map(fetch_ref, ref_need):
+                refs[cw] = res
+    events = []; corrections = []; dirty = False
+    for key, o in due:
+        if key in settled_set or key not in st["open"]:
+            continue
+        cw = (o["coin"], o["window"])
+        out = st["outcome_cache"].get(f"{o['coin']}:{o['window']}")
+        det = details.get(cw) or {}
+        source = det.get("source") or "gamma_cached"
+        ref_info = None
+        if out is None and cw in refs:
+            out, ref_info = refs[cw]
+            if out is not None:
+                source = "reference_fallback"
+                st["outcome_cache"][f"{o['coin']}:{o['window']}"] = out
+        if out is None:
+            # never leave expired unsettled without a logged reason
+            expired = round(now - (o["window"] + 300), 1)
+            reason = (ref_info or {}).get("reason") or det.get("error") or \
+                ("gamma outcomePrices not decisive" if expired >= 15
+                 else "gamma not decisive yet (<15s, fallback pending)")
+            lk = f"{o['coin']}:{o['window']}"
+            if now - SETTLE_WAIT_LOG.get(lk, 0) >= 1:
+                SETTLE_WAIT_LOG[lk] = now
+                log(f"SETTLE-WAIT {o['coin']} {o['side']} window={o['window']} "
+                    f"expired={expired}s outcomePrices={det.get('prices')} "
+                    f"ptb={det.get('ptb')} final={det.get('final')} "
+                    f"ref={ref_info} reason={reason}")
+            continue
+        won = (out == 1) == (o["side"] == "Up")
+        pnl = round((o["shares"] if won else 0.0) - o["cost"], 4)
+        st["cash"] = round(st["cash"] + (o["shares"] if won else 0.0), 4)
+        st["wins" if won else "losses"] += 1
+        del st["open"][key]
+        settled_set.add(key); dirty = True
+        latency = round(now - (o["window"] + 300), 1)
+        if source == "reference_fallback":
+            st["fallback_settled"].append(
+                {"bet_id": key, "coin": o["coin"], "side": o["side"],
+                 "window": o["window"], "shares": o["shares"], "cost": o["cost"],
+                 "won": won, "checked": False, "ts": now, "last_check": now})
+            st["fallback_settled"] = st["fallback_settled"][-100:]
+        events.append((o, won, pnl, latency, key, source, det, ref_info))
+    # gamma-final recheck of earlier fallback settles; correct if wrong
+    for r in recheck:
+        det = details.get((r["coin"], r["window"])) or {}
+        r["last_check"] = now; dirty = True
+        if det.get("out") is None:
+            continue
+        r["checked"] = True
+        actual_won = (det["out"] == 1) == (r["side"] == "Up")
+        if actual_won == r["won"]:
+            log(f"SETTLE-FALLBACK-CHECK {r['coin']} {r['side']} window={r['window']} agree won={r['won']}")
+            continue
+        if r["won"]:  # booked win, actually lost: take shares back
+            st["cash"] = round(st["cash"] - r["shares"], 4)
+            st["wins"] -= 1; st["losses"] += 1
+        else:         # booked loss, actually won: pay shares
+            st["cash"] = round(st["cash"] + r["shares"], 4)
+            st["losses"] -= 1; st["wins"] += 1
+        pnl_new = round((r["shares"] if actual_won else 0.0) - r["cost"], 4)
+        corrections.append((r, actual_won, pnl_new, det))
+    if events or corrections or dirty:
+        st["settled_keys"] = sorted(settled_set)[-500:]
+        sync_bank(st); save_state(st)  # atomic bank before sizing/alerts
+        for o, won, pnl, latency, key, source, det, ref_info in events:
+            alert({"event": "settled", "bet_id": key, "coin": o["coin"], "side": o["side"],
+                   "band": o["band"], "window": o["window"], "won": won, "pnl": pnl,
+                   "settle_latency_s": latency, "settle_source": source,
+                   "outcome_prices": det.get("prices"), "ref": ref_info,
+                   "bank": st["equity"], "cash": st["cash"],
+                   "wins": st["wins"], "losses": st["losses"]})
+            log(f"SETTLE {o['coin']} {o['side']} won={won} pnl={pnl} latency={latency}s "
+                f"source={source} bank={st['equity']}")
+            learn_record(o, won, pnl, key)
+            if not DRY:
+                bill_announce(f"Bill Knight {'winner' if won else 'loser'}. {o['coin'].upper()} {o['side']} paper {'profit' if won else 'loss'} {abs(pnl):.2f} dollars. Bank {st['equity']:.2f} dollars.")
+        for r, actual_won, pnl_new, det in corrections:
+            alert({"event": "settle_correction", "bet_id": r["bet_id"], "coin": r["coin"],
+                   "side": r["side"], "window": r["window"], "won": actual_won,
+                   "pnl": pnl_new, "outcome_prices": det.get("prices"),
+                   "bank": st["equity"], "cash": st["cash"],
+                   "wins": st["wins"], "losses": st["losses"]})
+            learn_correction(r, r["won"], actual_won,
+                             round((r["shares"] if r["won"] else 0.0) - r["cost"], 4), pnl_new)
+            log(f"SETTLE-CORRECTION {r['coin']} {r['side']} window={r['window']} "
+                f"fallback won={r['won']} gamma won={actual_won} bank={st['equity']}")
+            if not DRY:
+                bill_announce(f"Bill Knight correction. {r['coin'].upper()} {r['side']} actually {'won' if actual_won else 'lost'}. Bank {st['equity']:.2f} dollars.")
+    else:
+        sync_bank(st)
+    return st
+
+def scan_once(st):
+    now = A.synced_now(); ts = int(now); ts -= ts % 300; tau = ts + 300 - now
+    rows = []
+    if not (3 <= tau <= 300): return rows, ts, tau  # Operator note Dec17 open season till end
+    toks, books = A._resting_books(ts)
+    def coin_rows(item):
+        coin, tk = item; out = []
+        sides = [A._resting_side(books.get(tk[i])) for i in (0, 1)]
+        fpn, fosc = A.fresh_quant(coin, ts); pc = A.nov28_pcons(coin, ts)
+        o = (fosc or {}).get("score_up"); bp = A.bar_path_summary(ts, coin)
+        for i, side in enumerate(("Up", "Down")):
+            ask, spread = sides[i]; opp = sides[1 - i][0]
+            if ask is None or not (0.01 <= ask <= 0.99): continue  # surface ALL incl dirt/gap/extreme
+            fresh = None if fpn is None else round(fpn if side == "Up" else 1 - fpn, 3)
+            pcs = A.pcons_side(pc, side)
+            gate = max([x for x in (fresh, pcs) if x is not None], default=None)
+            osc = None if o is None else (o if side == "Up" else -o)
+            j = A.judge_candidate(coin, side, gate, ask, opp_ask=opp, tau=tau, osc_score=osc,
+                                  bar_path=bp, bar_vel=A.bar_vel_60(ts, coin, side),
+                                  pcons=pcs, spread=spread, fee_rate=A.fee_rate_for(coin))
+            bh = A.bar_honor(side, ask, j.get("tier"), bp)
+            out.append({"coin": coin, "side": side, "ask": ask, "opp": opp, "spread": spread,
+                         "fresh_prob": fresh, "pcons_side": pcs, "gate_prob": gate, "osc": osc,
+                         "tau": round(tau, 1), "window": ts, "token": str(tk[i]),
+                         "bar_shape": bh["shape"], "bar_fav_ours": bh["fav_ours"],
+                         "bar_aligned": bh["aligned"], "bar_action": bh["action"],
+                         "flips": (bp or {}).get("flips"), "vel30": (bp or {}).get("vel30_up"),
+                         "bar_path": bp, "edge": (None if gate is None else round(gate-ask,3)),
+                         "suggested_stake": None,
+                         "verdict": j.get("verdict"), "score": j.get("score"), "tier": j.get("tier"),
+                         "band": j.get("band"), "confluences": j.get("confluences"),
+                         "invalidation": j.get("invalidation"), "dirt": bool(0.05<=ask<=0.16), "gap_band": bool(0.16<ask<0.35), "resting68_eligible": bool(0.05<=ask<=0.16 and (gate or 0)>=0.80 and (pcs or 0)>=0.80 and (opp is not None and opp<0.92) and (osc is not None and osc>=0) and (j.get("score") or 0)>=7)})
+        return out
+    with ThreadPoolExecutor(max_workers=7) as ex:
+        for out in ex.map(coin_rows, list(toks.items())): rows.extend(out)
+    return rows, ts, tau
+
+def write_candidates(st, rows, window=None, tau=None):
+    snap={"ts":time.time(),"window":rows[0]["window"] if rows else window,
+      "tau":rows[0]["tau"] if rows else (round(tau,1) if tau is not None else None),"bank":st["equity"],"cash":st["cash"],
+      "wins":st["wins"],"losses":st["losses"],"open":list(st["open"].values()),
+      "zero_automation":False,"auto_fill":True,"manual_only":False,
+      "approval_format":{"file":"bill_approvals.json","shape":{"approvals":[{"id":"unique","coin":"btc","side":"Up","window":0,"max_ask":0.50,"stake":2.50,"ts":0,"expires_ts":0}]},"expiry_s":60,"note":"Bill personally judges each candidate; no approval = no bet"},
+      "candidates":sorted(rows,key=lambda r:-(r.get("score") or -9))}
+    tmp=CAND+".tmp"
+    with open(tmp,"w",encoding="utf-8") as f: json.dump(snap,f,indent=1,default=str)
+    for _ in range(5):
+        try: os.replace(tmp,CAND); break
+        except PermissionError: time.sleep(0.2)
+
+def load_approvals(st):
+    try: d=json.load(open(APPR,encoding="utf-8-sig"))
+    except Exception: return []
+    items=d.get("approvals",[]) if isinstance(d,dict) else d
+    now=time.time(); out=[]; consumed=set(st.get("consumed_approvals",[]))
+    for a in items or []:
+        if not isinstance(a,dict): continue
+        aid=str(a.get("id") or f"{a.get('window')}:{a.get('coin')}:{a.get('side')}:{a.get('ts')}")
+        exp=a.get("expires_ts") or a.get("expiry_ts") or ((a.get("ts") or 0)+60)
+        if aid in consumed or now>float(exp): continue
+        a=dict(a); a["id"]=aid; out.append(a)
+    return out
+
+
+def maybe_fill(st, rows):
+    # Bill hand fence on top of judge: no collapsed model, bar-honor binds.
+    def late_fav(r):
+        # Operator note Dec17 01:46: late favs favouring one side <=60s not bet.
+        # Why missed: judge PASSed 13/13 evidence shapes, pcons None/0.58-0.78
+        # (never >=.97, 0/13 >=.80) while fresh prob .92-.97 + bar fav>=76.
+        # Evidence learning tau15-60 ask.60-.92 prob>=.90 fav_ours>=75
+        # edge>=.03 steady/snapping/leaning: n13 W12/L1 ROI+7.1% slip1c+5.8
+        # (H1+17.9/H2-2.3 small); calib t60 pcons>=.90 edge>=.03 n44
+        # ROI+6.7 halves+13.3/+0.1 slip+5.3. Test-small half-size only.
+        # Bar-honor trap/fading veto stays, ask>.92 banned, never force.
+        return (15 <= r["tau"] <= 60 and 0.60 <= r["ask"] <= 0.92
+                and (r["gate_prob"] or 0) >= 0.90
+                and (r["fresh_prob"] is None or r["fresh_prob"] >= 0.85)
+                and (r["gate_prob"] - r["ask"]) >= 0.03
+                and r["bar_aligned"] and (r["bar_fav_ours"] or 0) >= 75
+                and r["bar_action"] != "veto"
+                and r.get("bar_shape") in ("steady_strong", "steady_lean",
+                    "snapping_up", "snapping_down", "leaning_up", "leaning_down")
+                and (r["osc"] is None or r["osc"] >= -0.20))
+    def open_season(r):
+        # tau<35 / tau>240: judge hard-PASSes; Bill may still bet righteous
+        # only, test-small: late fav (bill_late_fav above), or
+        # early fav prob>=.85 edge>=.08 bar aligned. Never force.
+        if r["tau"] < 35:
+            return late_fav(r)
+        if r["tau"] > 240:
+            return (0.60 <= r["ask"] <= 0.92 and (r["gate_prob"] or 0) >= 0.85
+                    and (r["gate_prob"] - r["ask"]) >= 0.08 and r["bar_aligned"])
+        return False
+    # Operator note Dec17 01:46 conversion audit ship (test-small, kill next-20 ROI<=0):
+    # calib mid-early ask.35-.60 pcons>=.80 tau110-180 inc n21 ROI+18 halves
+    # +6/+29 +2c+13; favhi ask.92-.95 pcons>=.97 tau15-80 n8 8W ROI+6.6
+    # tiny only; learning bar-div mid fav60-75 prob<.60 osc>0 n51 ROI+40
+    # halves+/+; fav prob<.60 fav>=75 tau110-240 n95 ROI+11.7 halves+/+.
+    def conv_tier(r):
+        fav=r["bar_fav_ours"] or 0
+        if r["bar_action"]=="veto" or fav<50: return None
+        if 0.92<r["ask"]<=0.95 and 15<=r["tau"]<=80 and (r["pcons_side"] or 0)>=0.97 and (r["pcons_side"]-r["ask"])>=0.03 and r["bar_aligned"] and fav>=75: return "bill_favhi"
+        if 0.35<=r["ask"]<0.60 and 110<=r["tau"]<=180 and (r["pcons_side"] or 0)>=0.80 and fav>=60: return "bill_mid_early"
+        if 0.35<=r["ask"]<0.60 and 35<=r["tau"]<=240 and 60<=fav<=75 and r["fresh_prob"] is not None and r["fresh_prob"]<0.60 and (r["osc"] or -1)>0: return "bill_bar_mid"
+        if 0.60<=r["ask"]<=0.92 and 110<=r["tau"]<=240 and fav>=75 and r["fresh_prob"] is not None and r["fresh_prob"]<0.60 and (r["osc"] is None or r["osc"]>=-0.20): return "bill_bar_fav_early"
+        return None
+    for r in rows:
+        ct=conv_tier(r) if r["verdict"] not in ("TAKE","TEST-SMALL") else None
+        if ct:
+            r["verdict"]="TEST-SMALL"; r["tier"]=ct
+        elif r["verdict"] not in ("TAKE", "TEST-SMALL") and late_fav(r):
+            r["verdict"] = "TEST-SMALL"; r["tier"] = "bill_late_fav"
+        elif r["verdict"] not in ("TAKE", "TEST-SMALL") and open_season(r):
+            r["verdict"] = "TEST-SMALL"; r["tier"] = "bill_open_season"
+    cands = [r for r in rows if r["verdict"] in ("TAKE", "TEST-SMALL")
+             and ((r["gate_prob"] or 0) >= 0.80 or r.get("tier") in ("bill_bar_mid","bill_bar_fav_early","bill_mid_early","bill_favhi"))
+             and (r["fresh_prob"] is None or r["fresh_prob"] >= 0.50 or r.get("tier") in ("bill_bar_mid","bill_bar_fav_early"))
+             and (r["pcons_side"] is None or r["pcons_side"] >= 0.50
+                  or r.get("tier") in ("bill_late_fav","bill_bar_mid","bill_bar_fav_early"))
+             and r["bar_action"] != "veto" and (r["spread"] is None or r["spread"] <= 0.05)]
+    # Operator note Dec17 02:56 learning: best learned shapes first (caps bind,
+    # same count), raw score breaks ties. Disabled tiers never fill.
+    for r in cands:
+        r["learn_rank"] = learn_rank(r); r["learn_mult"] = learn_mult(r)
+    cands = [r for r in cands if r["learn_mult"] > 0]
+    cands.sort(key=lambda r: (-r["learn_rank"], -(r["score"] or 0), r["ask"]))
+    for r in rows:
+        _m = r.get("learn_mult", 1.0)
+        if r["verdict"] == "TEST-SMALL" or r["bar_action"] == "test_small": _m *= 0.5
+        r["suggested_stake"] = round(max(1.0, 0.05*st["equity"]) * _m, 2)
+    _now=A.synced_now(); _w=int(_now); _w-=_w%300; write_candidates(st, rows, window=_w, tau=_w+300-_now)
+    if True:  # automation ON + Bill manual approvals both honored
+        apprs=load_approvals(st); approved=[]
+        for a in apprs:
+            for r in rows:
+                if (str(a.get("coin","")).lower()==r["coin"] and a.get("side")==r["side"]
+                    and int(a.get("window") or 0)==int(r["window"])
+                    and r["ask"]<=float(a.get("max_ask") or 0) and float(a.get("stake") or 0)>0):
+                    rr=dict(r); rr["_approval"]=a; rr["verdict"]="BILL-APPROVED"; approved.append(rr); break
+            else:
+                log(f"APPROVAL unmatched/expired-price {a.get('coin')} {a.get('side')} window {a.get('window')} max_ask {a.get('max_ask')}")
+        cands=(approved if ZERO_AUTOMATION else cands+approved)
+    # Operator note Dec17 01:44: multiple bets per window, incl same coin/side re-entry
+    # when righteous shape re-forms. Caps: total open <=25% equity, per-coin
+    # <=10% equity, 30s cooldown same coin-side. Gates unchanged, never force.
+    # Operator note Dec17 02:30: doubled down on correlated losses (7 Up same window,
+    # ~17.5% bank). Add per-window direction cap: same side, all coins, same
+    # window <=10% equity; per-coin-window <=5% equity (one full stake).
+    # Multiple bets still allowed across coins/sides/windows when righteous.
+    st.setdefault("last_fill_ts", {})
+    for x in st["open"].values():
+        k = f"{x['coin']}:{x['side']}"
+        st["last_fill_ts"][k] = max(st["last_fill_ts"].get(k, 0), x.get("filled_ts", 0))
+    for r in cands:
+        now = time.time()
+        # Opposite-side ban (Operator note Dec17): never hedge both ways same coin
+        # same window while a position is open -- locks a loss. Flip next window.
+        opp_open = [x for x in st["open"].values()
+                    if x["coin"] == r["coin"] and x.get("window") == r["window"]
+                    and x["side"] != r["side"]]
+        if opp_open:
+            lk = f"{r['window']}:{r['coin']}:{r['side']}"
+            if now - OPPOSITE_LOG.get(lk, 0) >= 30:
+                OPPOSITE_LOG[lk] = now
+                log(f"OPPOSITE skip {r['coin']} {r['side']} window {r['window']} open {opp_open[0]['side']} stake ${opp_open[0]['stake']:.2f} -- flip only next window")
+            continue
+        if now - st["last_fill_ts"].get(f"{r['coin']}:{r['side']}", 0) < 30: continue
+        open_stake = sum(x["stake"] for x in st["open"].values())
+        coin_stake = sum(x["stake"] for x in st["open"].values() if x["coin"] == r["coin"])
+        dir_window_stake = sum(x["stake"] for x in st["open"].values()
+                               if x.get("window") == r["window"] and x["side"] == r["side"])
+        coin_window_stake = sum(x["stake"] for x in st["open"].values()
+                                if x.get("window") == r["window"] and x["coin"] == r["coin"])
+        base = max(1.0, 0.05 * st["equity"])
+        mult = 1.0
+        if r["tier"] in ("seven_fav", "seven_fav_early", "bill_favhi"): mult = 0.5
+        if r["band"] == "dirt" and ((r["gate_prob"] or 0) >= 0.80 or r.get("tier") in ("bill_bar_mid","bill_bar_fav_early","bill_mid_early","bill_favhi")) and (r["pcons_side"] or 0) >= 0.80 and 0.10 <= r["ask"] <= 0.16: mult = 1.5
+        if r["verdict"] == "TEST-SMALL" or r["bar_action"] == "test_small": mult *= 0.5
+        mult *= r.get("learn_mult", 1.0)
+        stake = round(float(r["_approval"]["stake"]),2) if r.get("_approval") else round(base * mult, 2)
+        sync_bank(st)
+        if (open_stake + stake > 0.25 * st["equity"]
+                or coin_stake + stake > 0.10 * st["equity"]
+                or dir_window_stake + stake > 0.10 * st["equity"]
+                or coin_window_stake + stake > 0.05 * st["equity"]
+                or stake > st["cash"]):
+            log(f"CAP skip {r['coin']} {r['side']} ${stake} dir_window ${dir_window_stake:.2f} coin_window ${coin_window_stake:.2f} equity ${st['equity']:.2f}")
+            continue
+        key = f"{r['window']}:{r['coin']}:{r['side']}:{int(now*1000)}"
+        fee = round(stake * 0.01, 4); cost = round(stake + fee, 4)
+        shares = round(stake / r["ask"], 4)
+        st["attempted"] = (st["attempted"] + [key])[-200:]
+        if r.get("_approval"):
+            st["consumed_approvals"]=(st.get("consumed_approvals",[])+[r["_approval"]["id"]])[-200:]
+        if DRY:
+            log(f"DRY would fill {r['coin']} {r['side']} ${stake} @{r['ask']} {r['verdict']} score{r['score']} bar {r['bar_shape']} fav_ours {r['bar_fav_ours']}")
+            continue
+        st["cash"] = round(st["cash"] - cost, 4); st["fills"] += 1
+        st["last_fill_ts"][f"{r['coin']}:{r['side']}"] = now
+        o = dict(r); o.update({"bill_approved": bool(r.get("_approval")), "approval_id": (r.get("_approval") or {}).get("id"), "bet_id": key, "stake": stake, "cost": cost, "fee": fee, "shares": shares, "filled_ts": time.time()})
+        st["open"][key] = o; sync_bank(st); save_state(st)
+        with open(TRADES, "a", encoding="utf-8") as f: f.write(json.dumps(o) + "\n")
+        alert({"event": "fill", "coin": r["coin"], "side": r["side"], "band": r["band"], "tier": r["tier"],
+               "stake": stake, "ask": r["ask"], "prob": r["gate_prob"], "score": r["score"],
+               "bar_shape": r["bar_shape"], "bar_fav_ours": r["bar_fav_ours"], "bank": st["equity"], "cash": st["cash"]})
+        bill_announce(f"Bill Knight paper fill. {r['coin'].upper()} {r['side']} {stake:.2f} dollars at {r['ask']:.2f}. Bank {st['equity']:.2f} dollars.")
+    return st
+
+def resting_worker():
+    try:
+        import seven_resting_limit as rl
+        w = rl.RestingLimit(lambda: (A.load_cfg(), A.CFG)[1], A.resting_scan_candidates,
+                            A.resting_revalidate, A.poly_outcome, log, bill_announce)
+        w.run_forever(now_fn=A.synced_now)
+    except Exception as e:
+        log(f"resting fatal {e!r}")
+
+def main():
+    try:
+        import ctypes
+        ctypes.windll.kernel32.CreateMutexW(None, False, "BillBetHandMutex")
+        if ctypes.windll.kernel32.GetLastError() == 183:
+            log("duplicate Bill hand blocked"); return
+    except Exception: pass
+    A.load_cfg(); A.sync_clock()
+    st = load_state()
+    learn_review(force=True, bank=st["equity"])
+    log(f"Bill hand online epoch{st.get('epoch',1)} paper bank {st['equity']} W{st['wins']}/L{st['losses']} dry={DRY} live68c armed={A.CFG.get('resting_limit_live_armed')}")
+    threading.Thread(target=A.bar_sampler, daemon=True).start()
+    threading.Thread(target=A.tickwise_bar_sampler, daemon=True).start()
+    if DRY:
+        time.sleep(8)
+        rows, ts, tau = scan_once(st); maybe_fill(st, rows)
+        print(json.dumps({"window": ts, "tau": round(tau, 1), "rows": rows[:14], "bank": st["equity"]}, default=str))
+        return
+    threading.Thread(target=resting_worker, daemon=True).start()
+    bill_announce(f"Bill Knight reporting. Automation back on, learning as I go. Bank {st['equity']:.2f} dollars.")
+    save_state(st)
+    last_snap = 0; scans = 0
+    while True:
+        _t0 = time.time()
+        try:
+            with LOCK:
+                st = settle(load_state())
+                rows, ts, tau = scan_once(st); scans += 1
+                st = settle(st)  # atomic bank recalc before sizing new stakes
+                learn_review(bank=st["equity"])
+                st = maybe_fill(st, rows)
+                if time.time() - last_snap >= 5:
+                    last_snap = time.time()
+                    snap = {"ts": time.time(), "window": ts, "tau": round(tau, 1),
+                            "bank": st["equity"], "cash": st["cash"], "wins": st["wins"], "losses": st["losses"],
+                            "fills": st["fills"], "scans": scans, "zero_automation": True, "auto_fill": False, "manual_only": True, "open": list(st["open"].values()),
+                            "learning": {"probation": list(load_learning()["probation"]),
+                                         "disabled_tiers": load_learning()["disabled_tiers"],
+                                         "raised": list(load_learning()["adjustments"])},
+                            "top": sorted(rows, key=lambda r: -(r["score"] or -9))[:14]}
+                    tmp = SNAP + ".tmp"
+                    with open(tmp, "w", encoding="utf-8") as f: json.dump(snap, f, indent=1, default=str)
+                    os.replace(tmp, SNAP)
+                    with open(HB, "w", encoding="utf-8") as f:
+                        json.dump({"ts": time.time(), "who": "Bill Knight", "bank": st["equity"], "cash": st["cash"],
+                                   "wins": st["wins"], "losses": st["losses"], "open": len(st["open"]), "scans": scans}, f)
+        except Exception as e:
+            log(f"loop err {e!r}")
+        time.sleep(max(0.0, 1.0 - (time.time() - _t0)))  # Operator note Dec17 q1s every second
+
+if __name__ == "__main__":
+    main()

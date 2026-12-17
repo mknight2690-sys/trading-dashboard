@@ -1,0 +1,12 @@
+.env
+config.json
+bill_paper_state.json
+bill_paper_trades.jsonl
+bill_alerts.jsonl
+bill_watch.json
+bill_heartbeat.json
+bill_learning.json
+bill_candidates.json
+bill_approvals.json
+__pycache__/
+*.pyc

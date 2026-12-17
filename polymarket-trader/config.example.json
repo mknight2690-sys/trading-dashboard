@@ -1,0 +1,13 @@
+{
+  "resting_limit_live_armed": false,
+  "paper_bank_start": 95.0,
+  "stake_fraction": 0.05,
+  "stake_cap_usd": 1000,
+  "polymarket": {
+    "private_key": "REPLACE_ME_NEVER_COMMIT",
+    "funder_address": "0x0000000000000000000000000000000000000000",
+    "api_key": "REPLACE_ME_NEVER_COMMIT",
+    "api_secret": "REPLACE_ME_NEVER_COMMIT",
+    "api_passphrase": "REPLACE_ME_NEVER_COMMIT"
+  }
+}
