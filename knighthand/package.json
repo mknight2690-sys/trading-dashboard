@@ -2,13 +2,83 @@
   "author": "Bill Knight & Ted Knight",
   "description": "KnightHand - Bill & Ted Polymarket 5-minute trader (Paper + Live)",
   "devDependencies": {
-    "electron": "^33.2.0"
+    "electron": "33.4.11",
+    "electron-builder": "24.13.3"
   },
   "main": "src/main.js",
   "name": "knighthand",
   "productName": "KnightHand",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never"
   },
-  "version": "1.1.0"
+  "version": "1.2.0",
+  "build": {
+    "appId": "com.knighthand.trader",
+    "productName": "KnightHand",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../polymarket-trader",
+        "to": "polymarket-trader",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!.env",
+          "!*.jsonl",
+          "!*.log",
+          "!bill_*.json",
+          "!knighthand_*.json",
+          "!agent.log"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "KnightHand-Windows-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "KnightHand"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "category": "public.app-category.finance",
+      "identity": null,
+      "hardenedRuntime": false,
+      "artifactName": "KnightHand-macOS-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "KnightHand ${version}"
+    }
+  }
 }

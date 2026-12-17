@@ -1,0 +1,87 @@
+name: Build KnightHand installers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'knighthand/**'
+      - 'polymarket-trader/**'
+      - '.github/workflows/build-installers.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-installers
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: dist:win
+            artifact: knighthand-windows
+          - os: macos-latest
+            script: dist:mac
+            artifact: knighthand-macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: knighthand/package-lock.json
+      - name: Install dependencies
+        working-directory: knighthand
+        run: npm ci --ignore-scripts
+      - name: Build installer (unsigned)
+        working-directory: knighthand
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run ${{ matrix.script }}
+      - name: List installers
+        shell: bash
+        run: ls -lh knighthand/dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            knighthand/dist/*.exe
+            knighthand/dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - name: Publish rolling release (knighthand-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -lh installers/
+          cat > notes.md <<'NOTES'
+          KnightHand desktop installers — Windows (.exe) and macOS (.dmg, Apple Silicon + Intel), built by GitHub Actions from this repo.
+
+          - **Live trading is ENABLED by default.** With Polymarket credentials in the trader `.env` it places real orders with real money. With no credentials it fails safe and places no orders. Paper mode: Mode button in the app, or `"live_enabled": false, "paper": true` in trader `config.json`.
+          - Requires Python 3 on PATH (the app launches the bundled trader and installs its Python deps on first run).
+          - Installers are **unsigned**: Windows SmartScreen -> "More info" -> "Run anyway". macOS: right-click the app -> Open (Gatekeeper), or `xattr -dr com.apple.quarantine /Applications/KnightHand.app`.
+          - Nothing here guarantees profit. 5-minute binary markets can lose the full stake.
+
+          Download page: https://mknight2690-sys.github.io/trading-dashboard/download/
+          NOTES
+          # Rolling release: replace any previous one so asset URLs stay stable.
+          gh release delete knighthand-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create knighthand-latest installers/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "KnightHand installers (latest)" \
+            --notes-file notes.md \
+            --prerelease

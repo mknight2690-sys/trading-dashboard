@@ -3,9 +3,34 @@
 // the same files the trader reads. Polymarket Paper + Live only.
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell } = require('electron');
 const fs = require('fs'); const path = require('path'); const os = require('os');
-const TRADER = process.env.KNIGHTHAND_TRADER_DIR ||
-  path.join(__dirname, '..', '..', 'polymarket-trader');
-const ICON = path.join(__dirname, '..', 'assets', 'icon.ico');
+const { spawn, spawnSync } = require('child_process');
+/* Trader dir resolution: env override first; packaged builds seed the
+   bundled polymarket-trader (extraResources) into userData so state/config
+   are writable (app bundle / Program Files are not), refreshing code files
+   on upgrade but preserving config + state; dev runs use the sibling
+   ../polymarket-trader checkout. */
+function resolveTraderDir() {
+  if (process.env.KNIGHTHAND_TRADER_DIR) return process.env.KNIGHTHAND_TRADER_DIR;
+  if (!app.isPackaged) return path.join(__dirname, '..', '..', 'polymarket-trader');
+  const bundled = path.join(process.resourcesPath, 'polymarket-trader');
+  const dir = path.join(app.getPath('userData'), 'trader');
+  try {
+    if (!fs.existsSync(path.join(dir, 'bill_bet_hand.py'))) {
+      fs.cpSync(bundled, dir, { recursive: true });
+    } else {
+      for (const f of fs.readdirSync(bundled)) {
+        if (/\.(py|txt|md)$/.test(f))
+          fs.copyFileSync(path.join(bundled, f), path.join(dir, f));
+      }
+      if (!fs.existsSync(path.join(dir, 'config.json')))
+        fs.copyFileSync(path.join(bundled, 'config.json'), path.join(dir, 'config.json'));
+    }
+  } catch (e) { /* fall through: app still shows bars, trader folder may be empty */ }
+  return dir;
+}
+const TRADER = resolveTraderDir();
+const ICON = path.join(__dirname, '..', 'assets',
+  process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 const TRAYICON = path.join(__dirname, '..', 'assets', 'tray.png');
 let win = null, tray = null, last = null, quitting = false, barsCache = null;
 const barHist = {};
@@ -230,6 +255,65 @@ function createWindow() {
       quitting = true; app.quit();
     }, 6000); });
 }
+/* ---- Trader autostart: the installed app is standalone except Python 3
+   + env credentials. If the trader heartbeat is stale/missing, launch
+   bill_bet_hand.py detached (it keeps running when the window closes to
+   tray). Fresh heartbeat = a trader already owns the book: never spawn a
+   second one. KNIGHTHAND_NO_TRADER=1 disables; KNIGHTHAND_PYTHON pins the
+   interpreter. First run installs Python deps once (marker file). ---- */
+let lastSpawnTry = 0;
+function traderLog(m) {
+  try { fs.appendFileSync(path.join(TRADER, 'knighthand_launch.log'),
+    new Date().toISOString() + ' ' + m + '\n'); } catch (e) {}
+}
+function findPython() {
+  const cands = process.env.KNIGHTHAND_PYTHON ? [process.env.KNIGHTHAND_PYTHON]
+    : process.platform === 'win32' ? ['pyw', 'pythonw', 'py', 'python']
+    : ['python3', 'python'];
+  for (const c of cands) {
+    try { const r = spawnSync(c, ['--version'], { timeout: 5000 });
+      if (r.status === 0) return c; } catch (e) {}
+  }
+  return null;
+}
+function ensureTrader() {
+  if (process.env.KNIGHTHAND_NO_TRADER) return;
+  let age = 9999;
+  try { age = Date.now() / 1000 -
+    Number(JSON.parse(fs.readFileSync(path.join(TRADER, 'bill_heartbeat.json'), 'utf8')
+      .replace(/^\uFEFF/, '')).ts); } catch (e) {}
+  if (age < 30) return;                       // trader alive: hands off
+  if (Date.now() - lastSpawnTry < 60000) return;
+  lastSpawnTry = Date.now();
+  const py = findPython();
+  if (!py) { traderLog('no Python 3 found on PATH; trader not started ' +
+    '(install Python 3 or set KNIGHTHAND_PYTHON)'); return; }
+  const start = () => {
+    try {
+      const out = fs.openSync(path.join(TRADER, 'trader_stdout.log'), 'a');
+      const child = spawn(py, [path.join(TRADER, 'bill_bet_hand.py')],
+        { cwd: TRADER, detached: true, stdio: ['ignore', out, out],
+          env: { ...process.env, KNIGHTHAND_TRADER_DIR: TRADER },
+          windowsHide: true });
+      child.unref();
+      traderLog(`started trader pid=${child.pid} python=${py} dir=${TRADER}`);
+    } catch (e) { traderLog('trader spawn failed: ' + e.message); }
+  };
+  const marker = path.join(TRADER, '.knighthand_deps_installed');
+  if (fs.existsSync(marker)) { start(); return; }
+  traderLog('first run: installing Python deps from requirements.txt');
+  const pip = spawn(py, ['-m', 'pip', 'install', '--user', '-r',
+    path.join(TRADER, 'requirements.txt')], { cwd: TRADER, windowsHide: true });
+  let pipOut = '';
+  pip.stdout.on('data', d => { pipOut += d; });
+  pip.stderr.on('data', d => { pipOut += d; });
+  pip.on('error', e => { traderLog('pip failed to launch: ' + e.message); start(); });
+  pip.on('close', code => {
+    traderLog('pip install exit=' + code + (code ? ' tail: ' + pipOut.slice(-400) : ''));
+    if (code === 0) { try { fs.writeFileSync(marker, new Date().toISOString()); } catch (e) {} }
+    start();
+  });
+}
 app.whenReady().then(() => {
   app.setAppUserModelId('com.knighthand.trader');
   createWindow();
@@ -237,6 +321,7 @@ app.whenReady().then(() => {
   tray.on('click', () => { win && (win.isVisible() ? win.focus() : win.show()); });
   tray.on('double-click', () => { win && win.show(); });
   push(); setInterval(push, 500);
+  ensureTrader(); setInterval(ensureTrader, 30000);
 });
 app.on('window-all-closed', e => e.preventDefault()); // tray resident
 ipcMain.handle('pause', (e, p) => { setPaused(!!p); return true; });
@@ -248,7 +333,7 @@ ipcMain.handle('voice', (e, on) => {
 });
 ipcMain.handle('autostart', (e, on) => {
   app.setLoginItemSettings({ openAtLogin: !!on, path: process.execPath,
-    args: [path.join(__dirname, '..')] }); push(); return true;
+    args: app.isPackaged ? [] : [path.join(__dirname, '..')] }); push(); return true;
 });
 ipcMain.handle('openFolder', () => shell.openPath(TRADER));
 /* Mode select: writes the same config keys the trader reads. Live is the
