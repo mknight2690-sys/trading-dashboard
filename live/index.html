@@ -8,7 +8,7 @@
 *{box-sizing:border-box;margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
 body{background:radial-gradient(1000px 600px at 85% -10%,#1d4480 0,transparent 60%),radial-gradient(800px 500px at -10% 110%,#3a2a05 0,transparent 55%),linear-gradient(160deg,#0a1c3a,#040b1c 70%) fixed,#040b1c;color:#e8eefc;min-height:100vh;padding-bottom:28px}
 body::before{content:"";position:fixed;inset:0;background:linear-gradient(#d4af3708 1px,transparent 1px),linear-gradient(90deg,#d4af3708 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #d4af3755;background:linear-gradient(90deg,#0a1c3ae6,#071126e6);backdrop-filter:blur(14px)}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap;border-bottom:1px solid #d4af3755;background:linear-gradient(90deg,#0a1c3ae6,#071126e6);backdrop-filter:blur(14px)}
 header svg{width:42px;height:42px;flex:none;filter:drop-shadow(0 0 10px #d4af3788)}
 h1{font-size:24px;letter-spacing:3px;background:linear-gradient(180deg,#fff3c4,#f0cd5a 45%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px #d4af3755)}
 .sub{color:#9db4dd;font-size:10px;letter-spacing:2px;text-transform:uppercase}
@@ -27,7 +27,7 @@ main{max-width:1100px;margin:0 auto;padding:14px;display:flex;flex-direction:col
 .stat{background:#07112699;border:1px solid #2b4a85;border-radius:10px;padding:8px 10px;min-width:0}
 .stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat span{font-size:10px;letter-spacing:2px;color:#9db4dd;text-transform:uppercase}
-.coins{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.coins{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .coin{background:linear-gradient(165deg,#0d2148,#060f24);border:1px solid #2b4a85;border-radius:12px;padding:10px;box-shadow:inset 0 1px 0 #ffffff12;transition:border-color .3s}
 .coin.held{border-color:#7c5cff;box-shadow:0 0 16px #7c5cff55}
 .coin h3{font-size:16px;letter-spacing:2px}
@@ -143,11 +143,9 @@ async function pollGamma(){
    const r=await fetch('https://gamma-api.polymarket.com/events?slug='+c+'-updown-5m-'+w,{cache:'no-store'});
    const ev=await r.json(),m=ev&&ev[0]&&ev[0].markets&&ev[0].markets[0];if(!m)return;
    const op=JSON.parse(m.outcomePrices||'[0.5,0.5]').map(Number);
-   const toks=JSON.parse(m.clobTokenIds||'[]');
    const b=bars[c]=bars[c]||{};b.upMid=op[0];b.end=w+300;
-   if(b.upAsk==null)b.upAsk=op[0];if(b.downAsk==null)b.downAsk=op[1];
-   toks.forEach(async(t,i)=>{try{const a=await (await fetch('https://clob.polymarket.com/price?token_id='+t+'&side=BUY',{cache:'no-store'})).json();
-     if(a.price)bars[c][i?'downAsk':'upAsk']=Number(a.price);}catch(_){}});
+   /* Asks come from the Tickwise feed in state.json (windows-lite);
+      CLOB /price proved unreliable here (0.99/1.00 garbage). */
   }catch(_){}
  }));
  renderBars();
@@ -180,7 +178,7 @@ function renderState(){
  if(S.bars&&S.bars.items)S.bars.items.forEach(i=>{const b=bars[i.coin]=bars[i.coin]||{};
    if(i.modelP!=null)b.modelP=i.modelP;if(i.shape)b.shape=i.shape;if(i.favUp!=null)b.favUp=i.favUp;
    if(b.upMid==null&&i.upMid!=null)b.upMid=i.upMid;
-   if(b.upAsk==null)b.upAsk=i.upAsk;if(b.downAsk==null)b.downAsk=i.downAsk;
+   if(i.upAsk!=null)b.upAsk=i.upAsk;if(i.downAsk!=null)b.downAsk=i.downAsk;
    if(i.end)b.end=i.end;});
  renderBars();freshBadge();
 }
