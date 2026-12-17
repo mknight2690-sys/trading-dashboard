@@ -1,0 +1,44 @@
+name: Build KnightHand Linux (fast path)
+
+# Manual fast path: builds only Linux and adds/replaces the Linux assets on
+# the existing rolling knighthand-latest release (Windows/macOS assets are
+# left untouched), so a Linux refresh never waits on macOS runner queues.
+# The full build-installers workflow remains the source of complete releases.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-linux
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: knighthand/package-lock.json
+      - name: Install dependencies
+        working-directory: knighthand
+        run: npm ci --ignore-scripts
+      - name: Build Linux installers (unsigned)
+        working-directory: knighthand
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist:linux
+      - name: Upload Linux assets to rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -lh knighthand/dist/*.AppImage knighthand/dist/*.deb
+          gh release upload knighthand-latest \
+            knighthand/dist/KnightHand-Linux-x64.AppImage \
+            knighthand/dist/KnightHand-Linux-x64.deb \
+            --repo "$GITHUB_REPOSITORY" --clobber
