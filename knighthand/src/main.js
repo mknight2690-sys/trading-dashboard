@@ -173,7 +173,7 @@ function snapshot() {
     feed: alerts.filter(a => a.paper !== false).slice(-60).reverse(),
     liveFeed: alerts.filter(a => a.paper === false).slice(-60).reverse(),
     bankSeries: settled.slice(-120).map(a => ({ ts: a.ts, bank: a.bank, won: a.won, coin: a.coin })),
-    autostart: app.getLoginItemSettings().openAtLogin,
+    autostart: autostartOn(),
     bars: barsCache, codeStream: codeStream(),
     feedKey: alerts.filter(a=>['fill','settled','settle_correction'].includes(a.event))
       .slice(-40).map(a=>a.ts+':'+a.event+':'+(a.bank??'')).join('/') };
@@ -331,9 +331,31 @@ ipcMain.handle('voice', (e, on) => {
   fs.writeFileSync(p + '.tmp', JSON.stringify(cfg, null, 1)); fs.renameSync(p + '.tmp', p);
   push(); return true;
 });
+/* Autostart: mac/win via login items; Linux via XDG autostart desktop
+   file (APPIMAGE env points at the .AppImage, execPath is a temp mount). */
+function autostartFile() {
+  return path.join(os.homedir(), '.config', 'autostart', 'knighthand.desktop');
+}
+function autostartOn() {
+  if (process.platform === 'linux') return fs.existsSync(autostartFile());
+  try { return app.getLoginItemSettings().openAtLogin; } catch (e) { return false; }
+}
 ipcMain.handle('autostart', (e, on) => {
-  app.setLoginItemSettings({ openAtLogin: !!on, path: process.execPath,
-    args: app.isPackaged ? [] : [path.join(__dirname, '..')] }); push(); return true;
+  if (process.platform === 'linux') {
+    try {
+      if (on) {
+        const exe = process.env.APPIMAGE || process.execPath;
+        fs.mkdirSync(path.dirname(autostartFile()), { recursive: true });
+        fs.writeFileSync(autostartFile(),
+          '[Desktop Entry]\nType=Application\nName=KnightHand\n' +
+          'Exec="' + exe + '"\nX-GNOME-Autostart-enabled=true\n');
+      } else fs.rmSync(autostartFile(), { force: true });
+    } catch (err) { traderLog('autostart failed: ' + err.message); }
+  } else {
+    app.setLoginItemSettings({ openAtLogin: !!on, path: process.execPath,
+      args: app.isPackaged ? [] : [path.join(__dirname, '..')] });
+  }
+  push(); return true;
 });
 ipcMain.handle('openFolder', () => shell.openPath(TRADER));
 /* Mode select: writes the same config keys the trader reads. Live is the

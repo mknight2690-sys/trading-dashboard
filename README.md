@@ -21,19 +21,19 @@ away (`live_enabled: false, paper: true`).
 KnightHand and the Polymarket trader contain **no Hyperliquid/Bishop
 code**. Bishop lives only in `bishop-trader/` as its own component.
 
-## Download KnightHand (Windows / macOS)
+## Download KnightHand (Windows / macOS / Linux)
 
 Installers are built by GitHub Actions and published to the rolling
 [`knighthand-latest` release](https://github.com/mknight2690-sys/trading-dashboard/releases/tag/knighthand-latest):
 
 - **Live mirror (mobile-friendly, read-only):** https://mknight2690-sys.github.io/trading-dashboard/live/ — live bank/W-L/open/fills, Tickwise bars, learning; sanitized state publishes every ~15s to the `live-data` branch.
 - **Download page:** https://mknight2690-sys.github.io/trading-dashboard/download/
-- Windows: `KnightHand-Windows-x64.exe` · macOS: `KnightHand-macOS-arm64.dmg` (Apple Silicon) / `KnightHand-macOS-x64.dmg` (Intel)
+- Windows: `KnightHand-Windows-x64.exe` · macOS: `KnightHand-macOS-arm64.dmg` (Apple Silicon) / `KnightHand-macOS-x64.dmg` (Intel) · Linux x64: `KnightHand-Linux-x64.AppImage` (`chmod +x` and run) / `KnightHand-Linux-x64.deb` (`sudo apt install ./KnightHand-Linux-x64.deb`)
 
 The app bundles the Polymarket trader and launches it (Python 3 required;
 credentials via trader `.env`, live enabled by default, no credentials =
 no orders). Installers are unsigned — see the download page for the
-SmartScreen/Gatekeeper steps.
+SmartScreen/Gatekeeper/Linux steps.
 
 ## Quick start
 

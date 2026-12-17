@@ -769,12 +769,21 @@ def _announce_worker():
      import winsound;winsound.Beep(880,150);winsound.Beep(1320,120)
     except Exception as e:log(f"announce beep err {e!r}")
    if CFG.get("voice",True):
-    safe=text.replace("'","")
-    ps=("Add-Type -AssemblyName System.Speech;"
-        "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;$s.Rate=1;"
-        f"$s.Speak('{safe}')")
-    r=subprocess.run(["powershell","-NoProfile","-Command",ps],capture_output=True,text=True,timeout=30,creationflags=0x08000000)
-    log(f"ANNOUNCE {'ok' if r.returncode==0 else 'FAIL '+r.stderr[-200:]}: {text}")
+    import sys as _sys
+    if _sys.platform.startswith("win"):
+     safe=text.replace("'","")
+     ps=("Add-Type -AssemblyName System.Speech;"
+         "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;$s.Rate=1;"
+         f"$s.Speak('{safe}')")
+     r=subprocess.run(["powershell","-NoProfile","-Command",ps],capture_output=True,text=True,timeout=30,creationflags=0x08000000)
+     log(f"ANNOUNCE {'ok' if r.returncode==0 else 'FAIL '+r.stderr[-200:]}: {text}")
+    else:
+     import shutil as _sh
+     _tts=next((c for c in ("spd-say","espeak-ng","espeak","say") if _sh.which(c)),None)
+     if _tts:
+      r=subprocess.run([_tts,text],capture_output=True,text=True,timeout=30)
+      log(f"ANNOUNCE {'ok' if r.returncode==0 else 'FAIL '+r.stderr[-200:]}: {text}")
+     else:log(f"ANNOUNCE no TTS (install speech-dispatcher or espeak-ng): {text}")
    else:log(f"ANNOUNCE sound-only (voice off): {text}")
   except Exception as e:log(f"announce err {e!r}: {text}")
   ANN_Q.task_done()

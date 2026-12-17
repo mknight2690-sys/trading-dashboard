@@ -34,11 +34,15 @@ nothing here guarantees profit.
 - Embedded code-stream drawer (trader log, one window, no console).
 - Scrollable, responsive layout.
 
-## Installers (Windows / macOS)
+## Installers (Windows / macOS / Linux)
 
 GitHub Actions (`.github/workflows/build-installers.yml`) builds an NSIS
-`.exe` and `.dmg`s (arm64 + x64) with electron-builder and publishes them
-to the rolling `knighthand-latest` release. Download page:
+`.exe`, `.dmg`s (arm64 + x64) and Linux x64 `.AppImage` + `.deb` with
+electron-builder and publishes them to the rolling `knighthand-latest`
+release. Linux: `chmod +x KnightHand-Linux-x64.AppImage` and run it (FUSE
+required, or `--appimage-extract-and-run`), or
+`sudo apt install ./KnightHand-Linux-x64.deb` on Debian/Ubuntu. Python 3
+required; voice uses `spd-say`/`espeak-ng` when installed. Download page:
 https://mknight2690-sys.github.io/trading-dashboard/download/
 
 The packaged app bundles `../polymarket-trader` as extraResources, seeds it

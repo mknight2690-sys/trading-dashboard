@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KnightHand — Download for Windows &amp; macOS</title>
-<meta name="description" content="KnightHand: Bill &amp; Ted Polymarket 5-minute trader desktop app (Paper + Live). Download the Windows installer or macOS .dmg.">
+<title>KnightHand — Download for Windows, macOS &amp; Linux</title>
+<meta name="description" content="KnightHand: Bill &amp; Ted Polymarket 5-minute trader desktop app (Paper + Live). Download the Windows installer, macOS .dmg, or Linux AppImage/.deb.">
 <link rel="icon" href="../knighthand/assets/icon.png">
 <style>
   :root{--navy:#071126;--navy2:#0b1b3d;--gold:#d4af37;--gold2:#f0d47a;--ink:#e8edf7;--muted:#9fb0cc;--card:#0d2148;--line:#1e3a6e;--red:#ff7a7a}
@@ -17,7 +17,7 @@
   h1{font-size:44px;margin:18px 0 4px;letter-spacing:.5px}
   h1 .gold{color:var(--gold)}
   .tag{color:var(--muted);font-size:18px;margin:0}
-  .downloads{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:36px 0 8px}
+  .downloads{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin:36px 0 8px}
   @media(max-width:640px){.downloads{grid-template-columns:1fr}}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;text-align:center}
   .card h2{margin:0 0 6px;font-size:22px}
@@ -60,6 +60,14 @@
         Download for Mac (Apple Silicon)<small>KnightHand-macOS-arm64.dmg — M1/M2/M3/M4</small></a>
       <a class="btn alt" href="https://github.com/mknight2690-sys/trading-dashboard/releases/download/knighthand-latest/KnightHand-macOS-x64.dmg">
         Download for Mac (Intel)<small>KnightHand-macOS-x64.dmg</small></a>
+    </div>
+    <div class="card">
+      <h2>Linux</h2>
+      <p>Linux x86_64 · AppImage (any distro) or .deb (Debian/Ubuntu)</p>
+      <a class="btn" href="https://github.com/mknight2690-sys/trading-dashboard/releases/download/knighthand-latest/KnightHand-Linux-x64.AppImage">
+        Download for Linux (AppImage)<small>KnightHand-Linux-x64.AppImage</small></a>
+      <a class="btn alt" href="https://github.com/mknight2690-sys/trading-dashboard/releases/download/knighthand-latest/KnightHand-Linux-x64.deb">
+        Download for Debian/Ubuntu (.deb)<small>KnightHand-Linux-x64.deb</small></a>
     </div>
   </div>
 
@@ -106,6 +114,27 @@
       <li><strong>macOS Gatekeeper:</strong> right-click KnightHand in Applications →
       <em>Open</em> → <em>Open</em>. If macOS still refuses, run
       <code>xattr -dr com.apple.quarantine /Applications/KnightHand.app</code> in Terminal.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Linux install</h2>
+    <ul>
+      <li><strong>AppImage (any distro):</strong>
+      <code>chmod +x KnightHand-Linux-x64.AppImage &amp;&amp; ./KnightHand-Linux-x64.AppImage</code>.
+      Needs FUSE (<code>sudo apt install libfuse2</code> on Ubuntu 22.04+); without FUSE use
+      <code>./KnightHand-Linux-x64.AppImage --appimage-extract-and-run</code>.</li>
+      <li><strong>Debian/Ubuntu .deb:</strong>
+      <code>sudo apt install ./KnightHand-Linux-x64.deb</code>, then launch
+      <em>KnightHand</em> from your app menu (or run <code>knighthand</code>).</li>
+      <li><strong>Python 3</strong> required on PATH (<code>python3 --version</code>;
+      <code>sudo apt install python3 python3-pip</code> if missing) — the app launches
+      the bundled trader and installs its Python deps on first run.</li>
+      <li>Voice announcements use <code>spd-say</code> or <code>espeak-ng</code> if
+      installed (<code>sudo apt install speech-dispatcher</code>); without them the
+      app and trader still run, just silent.</li>
+      <li>Unsigned like the other builds — no signature to verify, download only
+      from this page / the GitHub release.</li>
     </ul>
   </section>
 

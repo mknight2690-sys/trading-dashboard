@@ -12,7 +12,8 @@
     "start": "electron .",
     "dist": "electron-builder --publish never",
     "dist:win": "electron-builder --win nsis --x64 --publish never",
-    "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never"
+    "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never"
   },
   "version": "1.2.0",
   "build": {
@@ -79,6 +80,37 @@
     },
     "dmg": {
       "title": "KnightHand ${version}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "category": "Finance",
+      "synopsis": "Bill & Ted Polymarket 5-minute trader (Paper + Live)",
+      "maintainer": "Bill Knight <mknight2690-sys@users.noreply.github.com>",
+      "executableName": "knighthand",
+      "artifactName": "KnightHand-Linux-${arch}.${ext}"
+    },
+    "appImage": {
+      "artifactName": "KnightHand-Linux-${arch}.${ext}"
+    },
+    "deb": {
+      "artifactName": "KnightHand-Linux-${arch}.${ext}",
+      "depends": [
+        "python3"
+      ]
     }
   }
 }

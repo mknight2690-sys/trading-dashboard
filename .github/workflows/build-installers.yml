@@ -28,6 +28,9 @@ jobs:
           - os: macos-latest
             script: dist:mac
             artifact: knighthand-macos
+          - os: ubuntu-latest
+            script: dist:linux
+            artifact: knighthand-linux
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -53,6 +56,8 @@ jobs:
           path: |
             knighthand/dist/*.exe
             knighthand/dist/*.dmg
+            knighthand/dist/*.AppImage
+            knighthand/dist/*.deb
           if-no-files-found: error
 
   release:
@@ -69,11 +74,12 @@ jobs:
         run: |
           ls -lh installers/
           cat > notes.md <<'NOTES'
-          KnightHand desktop installers — Windows (.exe) and macOS (.dmg, Apple Silicon + Intel), built by GitHub Actions from this repo.
+          KnightHand desktop installers — Windows (.exe), macOS (.dmg, Apple Silicon + Intel) and Linux x64 (.AppImage + .deb), built by GitHub Actions from this repo.
 
           - **Live trading is ENABLED by default.** With Polymarket credentials in the trader `.env` it places real orders with real money. With no credentials it fails safe and places no orders. Paper mode: Mode button in the app, or `"live_enabled": false, "paper": true` in trader `config.json`.
           - Requires Python 3 on PATH (the app launches the bundled trader and installs its Python deps on first run).
           - Installers are **unsigned**: Windows SmartScreen -> "More info" -> "Run anyway". macOS: right-click the app -> Open (Gatekeeper), or `xattr -dr com.apple.quarantine /Applications/KnightHand.app`.
+          - Linux AppImage: `chmod +x KnightHand-Linux-x64.AppImage && ./KnightHand-Linux-x64.AppImage` (needs FUSE; without it use `./KnightHand-Linux-x64.AppImage --appimage-extract-and-run`). Debian/Ubuntu: `sudo apt install ./KnightHand-Linux-x64.deb`.
           - Nothing here guarantees profit. 5-minute binary markets can lose the full stake.
 
           Download page: https://mknight2690-sys.github.io/trading-dashboard/download/
