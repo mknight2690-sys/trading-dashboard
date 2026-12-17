@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Live market-order executor (FOK-style via polymarket-client).
 
-Only constructed when config paper=false. Paper mode never touches this.
+Only constructed in live mode (live_enabled=true, the default) after
+credentials load successfully. Paper mode and the no-credentials
+fail-safe never touch this.
 Each intent: {token, shares, limit, ...}. Buys at market with the intent's
 limit as worst-price guard where the SDK supports it; result dicts carry
 ok/shares/order_id so callers can verify real fills before announcing.

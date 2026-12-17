@@ -40,7 +40,9 @@ def load(path=None):
     if not creds["PRIVATE_KEY"]:
         raise RuntimeError(
             "POLYMARKET_PRIVATE_KEY not set. Copy .env.example to .env and fill it in. "
-            "Paper mode needs no keys at all.")
+            "Live is enabled by default, so without keys the trader fails safe "
+            "and places no orders. Paper mode (live_enabled=false, paper=true) "
+            "needs no keys at all.")
     return creds
 
 def make_client(creds):
@@ -61,7 +63,7 @@ def make_client(creds):
     return client, creds
 
 def make_secure_client(creds):
-    """polymarket-client SecureClient (resting-limit + market orders)."""
+    """polymarket-client SecureClient (live market orders)."""
     from polymarket import SecureClient
     return SecureClient.create(
         private_key=creds["PRIVATE_KEY"], wallet=creds.get("FUNDER") or None)

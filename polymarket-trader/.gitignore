@@ -6,7 +6,8 @@ bill_heartbeat.json
 bill_candidates.json
 bill_learning.json
 bill_approvals.json
-resting_limit_state.json
+bill_live_state.json
+bill_live_trades.jsonl
 status.json
 agent.log
 learning.jsonl

@@ -12,5 +12,9 @@
   recheck fallback settles against the final resolution.
 - Learning: every settle updates tier/score/ask/shape/coin stats;
   losing groups half-staked, probation tiers die on non-positive ROI.
-- Live resting limit is disarmed by default and fenced in code.
-  Paper first; no profit is guaranteed.
+- **Live is enabled by default** (`live_enabled: true, paper: false`):
+  real FOK orders, real money, stake max($1, 5% live bank) capped by
+  `live_stake_cap_usd`. Credentials env/.env only; with none present the
+  trader fails safe and places no orders, never faking live fills as
+  paper. Paper mode (`live_enabled: false, paper: true`) runs the same
+  book with no keys. No profit is guaranteed.

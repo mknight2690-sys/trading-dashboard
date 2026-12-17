@@ -137,6 +137,7 @@ main{height:auto!important;min-height:calc(100vh - 215px);align-items:start}
    <div class="kv"><span>Stake</span><b id="stake">—</b></div></div>
   <div class="card"><h2>◆ CONTROLS</h2><div class="ctl">
    <button id="pauseBtn">⏸ PAUSE NEW FILLS</button>
+   <button id="modeBtn" class="ghost">MODE: LIVE ENABLED</button>
    <label class="tog">🔊 Voice announcing <input type="checkbox" id="voiceTog"></label>
    <label class="tog">🚀 Start KnightHand at logon <input type="checkbox" id="autoTog"></label>
    <button class="ghost" id="folderBtn">📂 Trader folder</button>
@@ -149,7 +150,6 @@ main{height:auto!important;min-height:calc(100vh - 215px);align-items:start}
  </div>
  <div class="col">
   <div class="card"><h2>🎯 Open Positions</h2><div id="openList">Flat.</div></div>
-  <div class="card"><h2>◆ Live Resting Limit</h2><div id="resting"></div></div>
   <div class="card" style="flex:1;overflow-y:auto"><h2>🧠 Learning Loop</h2><div id="learning"></div></div>
  </div>
 </main></section>
@@ -213,67 +213,63 @@ function drawChart(series,cid='bankChart',base=95,emptyMsg='bank history buildin
 /* ---- Poly Live book: same fixings as Paper, live data sources ---- */
 let shownLiveBank=null;
 function renderLive(s){
- const cfg=s.cfg||{},rest=s.resting||{},hb=s.hb||{},w=s.watch||{};
- const primaryLive=rest.primary_bank==='live'||cfg.paper===false;
- const liveBank=rest.live_bank!=null?Number(rest.live_bank):null;
+ const cfg=s.cfg||{},hb=s.hb||{},w=s.watch||{},live=w.live||{};
+ const liveOn=!!cfg.live_enabled, blocked=liveOn&&!!w.live_blocked;
+ const liveBank=live.bank!=null?Number(live.bank):null;
  const feed=s.liveFeed||[];
- const settled=feed.filter(e=>e.event==='settled'||e.event==='live_settled');
- const wins=settled.filter(e=>e.won||e.pnl>0).length, losses=settled.filter(e=>e.won===false||e.pnl<0).length;
- const fills=feed.filter(e=>['filled','fill','live_fill'].includes(e.event)).length;
- const order=rest.order||null;
- setHTML($('liveStrip'),primaryLive
-  ?`<span class="streamdot">●</span><b>LIVE BANK ACTIVE</b><span>Primary bank is LIVE — paper runs as shadow. Stake max($${cfg.live_stake_floor??1}, ${((cfg.live_stake_pct??0.05)*100)}%) cap $${cfg.live_stake_cap??1000}, scale past cap +25% steps.</span>`
-  :cfg.resting_armed?`<span class="streamdot">●</span><b>LIVE RESTING LIMIT ARMED</b><span>One post-only order, righteous gates only. This tab becomes the live bank if it fills and settles a win. No fake numbers.</span>`
-  :`<span class="streamdot">●</span><b>LIVE DISARMED</b><span>Paper is primary. Configure credentials and arm the resting limit in config to enable live placement. No fake numbers.</span>`);
+ const wins=live.wins??feed.filter(e=>e.event==='settled'&&e.won).length;
+ const losses=live.losses??feed.filter(e=>e.event==='settled'&&e.won===false).length;
+ const fills=live.fills??feed.filter(e=>e.event==='fill').length;
+ const open=live.open||[];
+ setHTML($('liveStrip'),blocked
+  ?`<span class="streamdot">●</span><b>LIVE ENABLED — BLOCKED, NO ORDERS</b><span>No credentials configured, so the trader fails safe and places no orders. Add credentials to the trader .env to trade live, or select Paper mode. No fake numbers.</span>`
+  :liveOn
+  ?`<span class="streamdot">●</span><b>LIVE ENABLED — REAL MONEY</b><span>Primary bank is the live wallet. Stake max($1, ${((cfg.stake_pct??0.05)*100)}% of bank) capped $${cfg.live_stake_cap??1000}, caps bind. Losses are real.</span>`
+  :`<span class="streamdot">●</span><b>PAPER MODE SELECTED</b><span>Live is enabled by default in the shipped config; Paper was selected in config/app. Flip Mode to LIVE to trade real money.</span>`);
  if(liveBank!=null){ if(shownLiveBank==null)shownLiveBank=liveBank;
    const from=shownLiveBank,t0=performance.now();
    (function step(t){const k=Math.min(1,(t-t0)/600);shownLiveBank=from+(liveBank-from)*k;
      $('live-bank').innerHTML='<small>$</small>'+shownLiveBank.toFixed(2);
      if(k<1)requestAnimationFrame(step)})(t0); }
  else $('live-bank').textContent='$—';
- $('live-delta').innerHTML=primaryLive
-   ?(rest.live_bank_ts?`<span class="up">● live wallet read ${new Date(rest.live_bank_ts*1000).toLocaleTimeString()}</span>`:'<span class="down">awaiting fresh live wallet read</span>')
-   :cfg.resting_armed?'<span style="color:#f0cd5a">resting limit armed - awaiting a righteous setup</span>'
-   :'<span style="color:#f0cd5a">live disarmed - paper primary</span>';
- const series=feed.filter(e=>(e.live_bank??e.bank)!=null&&e.event!=='near_miss')
-   .map(e=>({ts:e.ts,bank:Number(e.live_bank??e.bank),won:e.won})).reverse();
+ $('live-delta').innerHTML=blocked
+   ?'<span class="down">fail-safe: no credentials, no orders attempted</span>'
+   :liveOn?'<span class="up">● live wallet bank, fresh reads</span>'
+   :'<span style="color:#f0cd5a">paper selected - live book idle</span>';
+ const series=feed.filter(e=>e.bank!=null&&e.event==='settled')
+   .map(e=>({ts:e.ts,bank:Number(e.bank),won:e.won})).reverse();
  drawChart(series,'live-bankChart',liveBank??0,
-   primaryLive?'live bank history building…':'bank chart starts when live trading begins');
+   liveOn?'live bank history building…':'bank chart starts when live trading begins');
  $('live-wl').textContent=`${wins} / ${losses}`;
  $('live-wr').textContent=(wins+losses)?(wins/(wins+losses)*100).toFixed(1)+'%':'—';
- $('live-cash').textContent=fmt$(liveBank);
- $('live-openN').textContent=order?1:0;
- $('live-fills').textContent=fills||(rest.orders_attempted??0);
+ $('live-cash').textContent=fmt$(live.cash);
+ $('live-openN').textContent=open.length;
+ $('live-fills').textContent=fills;
  $('live-scans').textContent=(hb.scans??'—').toLocaleString?.()??hb.scans;
  $('live-tau').textContent=$('tau').textContent;
  $('live-host').textContent=$('host').textContent;
  $('live-hbAge').innerHTML=$('hbAge').innerHTML;
- $('live-mode').textContent=primaryLive?'LIVE BANK · automation+learning ON':(cfg.resting_armed?'LIVE resting limit · paper primary until flip':'LIVE disarmed · paper primary');
- $('live-stake').textContent=primaryLive
-   ?`max($${cfg.live_stake_floor??1}, ${((cfg.live_stake_pct??0.05)*100)}%) cap $${cfg.live_stake_cap??1000}`
-   :`${cfg.resting_shares??5} shares ≤ $${cfg.resting_price_cap??0.13} · max $${cfg.resting_max_cost??0.65}`;
+ $('live-mode').textContent=blocked?'LIVE BLOCKED · no credentials':liveOn?'LIVE · automation+learning ON':'PAPER selected';
+ $('live-stake').textContent=`max($1, ${((cfg.stake_pct??0.05)*100)}% of bank) cap $${cfg.live_stake_cap??1000}`;
  $('live-pauseBtn').textContent=s.paused?'▶ RESUME TRADING':'⏸ PAUSE NEW FILLS';
+ $('live-modeBtn').textContent=liveOn?'MODE: LIVE ENABLED — tap for PAPER':'MODE: PAPER — tap for LIVE';
  if(document.activeElement!==$('live-voiceTog'))$('live-voiceTog').checked=!!cfg.voice;
  if(document.activeElement!==$('live-autoTog'))$('live-autoTog').checked=!!s.autostart;
- /* shared streaming fixings: bars + learning are the same live brain */
  const lt=$('live-barsTick');if(lt)lt.textContent=$('barsTick').textContent;
  setHTML($('live-learning'),$('learning').innerHTML);
- setHTML($('live-resting'),$('resting').innerHTML);
- const liveOpenKey=order?JSON.stringify(order):(primaryLive?'flat-live':'armed');
+ const liveOpenKey=open.map(o=>[o.bet_id||'',o.coin,o.side,o.ask,o.stake].join(':')).join(',');
  if($('live-openList').dataset.key!==liveOpenKey){$('live-openList').dataset.key=liveOpenKey;
- $('live-openList').innerHTML=order
-   ?`<div class="open-pos"><b>${(order.coin||'').toUpperCase()} ${order.side||''}</b> LIVE resting ${order.shares??''} shares @ ${order.limit_price??order.price??'—'}<br><small>post-only · max cost ${fmt$(order.max_cost??order.cost)}</small></div>`
-   :(primaryLive?'Flat — hunting righteous edges.':cfg.resting_armed?'No live order placed yet — armed, waiting for a righteous setup.':'Live disarmed.');}
- const liveFeedKey=[(feed[0]||{}).ts,(feed[feed.length-1]||{}).ts,feed.length,rest.orders_attempted,rest.live_bank].join('/');
+ $('live-openList').innerHTML=open.length?open.map(o=>`<div class="open-pos"><b>${(o.coin||'').toUpperCase()} ${o.side||''}</b> LIVE ${fmt$(o.stake)} @ ${o.ask} · ${o.tier||o.band||''}<br><small>${o.bar_shape||''} fav ${o.bar_fav_ours??'—'}%</small></div>`).join('')
+   :(blocked?'Live blocked — no credentials, no orders.':liveOn?'Flat — hunting righteous edges.':'Paper mode selected.');}
+ const liveFeedKey=[(feed[0]||{}).ts,(feed[feed.length-1]||{}).ts,feed.length,liveBank].join('/');
  if($('live-feed').dataset.key!==liveFeedKey){$('live-feed').dataset.key=liveFeedKey;
  $('live-feed').innerHTML=feed.slice(0,40).map(e=>{
    const t=e.ts?new Date(e.ts*1000).toLocaleTimeString():'';
    const coin=(e.coin||'').toUpperCase();
-   if(e.event==='near_miss')return `<div class="ev">◎ <b>${coin} ${e.side||''}</b> near-miss PASS @ ${e.ask??'—'}<small>${t} · ${(e.reasons||[]).join(' · ')}</small></div>`;
-   if(e.event==='settled'||e.event==='live_settled')return `<div class="ev ${e.won||e.pnl>0?'win':'loss'}">${e.won||e.pnl>0?'🏆 LIVE WINNER':'✖ LIVE Settled'} <b>${coin} ${e.side||''}</b> ${e.pnl!=null?`<span class="${e.pnl>=0?'up':'down'}">${e.pnl>=0?'+':'−'}${fmt$(Math.abs(e.pnl))}</span>`:''}<small>${t} · live bank ${fmt$(e.live_bank??e.bank)}</small></div>`;
-   if(['filled','fill','live_fill'].includes(e.event))return `<div class="ev fill">🎯 LIVE FILL <b>${coin} ${e.side||''}</b> ${e.shares??''} shares @ ${e.limit_price??e.ask??e.price??'—'}<small>${t}</small></div>`;
-   return `<div class="ev fill">◆ LIVE <b>${(e.event||'event').replaceAll('_',' ')}</b> ${coin} ${e.side||''}<small>${t}${e.note?' · '+e.note:''}</small></div>`;
- }).join('')||'No live events yet — resting-limit armed.';}
+   if(e.event==='settled')return `<div class="ev ${e.won?'win':'loss'}">${e.won?'🏆 LIVE WINNER':'✖ LIVE Settled'} <b>${coin} ${e.side||''}</b> ${e.pnl!=null?`<span class="${e.pnl>=0?'up':'down'}">${e.pnl>=0?'+':'−'}${fmt$(Math.abs(e.pnl))}</span>`:''}<small>${t} · live bank ${fmt$(e.bank)}</small></div>`;
+   if(e.event==='fill')return `<div class="ev fill">🎯 LIVE FILL <b>${coin} ${e.side||''}</b> ${fmt$(e.stake)} @ ${e.ask??'—'}<small>${t} · bank ${fmt$(e.bank)}</small></div>`;
+   return `<div class="ev fill">◆ LIVE <b>${(e.event||'event').replaceAll('_',' ')}</b> ${coin} ${e.side||''}<small>${t}</small></div>`;
+ }).join('')||'No live events yet.';}
 }
 
 
@@ -397,29 +393,32 @@ function connectPolyWsR(s){
 
 window.kh.onState(s=>{window._khState=s;
  safe('ws',()=>{connectPolyWsR(s);});
- const hb=s.hb||{},w=s.watch||{},cfg=s.cfg||{};
+ const hb=s.hb||{},w=s.watch||{},cfg=s.cfg||{},paper=w.paper||null;
+ const pb=paper||hb;
  // animated bank
- const target=hb.bank; if(target!=null){
+ const target=pb.bank; if(target!=null){
    if(shownBank==null||Math.abs(target-shownBank)<0.004){shownBank=target;
      $('bank').innerHTML='<small>$</small>'+shownBank.toFixed(2);}
    else{const from=shownBank,t0=performance.now();cancelAnimationFrame(bankAnim);
      (function step(t){const k=Math.min(1,(t-t0)/600);shownBank=from+(target-from)*k;
        $('bank').innerHTML='<small>$</small>'+shownBank.toFixed(2);
        if(k<1)bankAnim=requestAnimationFrame(step)})(t0);} }
- const d=target!=null?target-95:null;
- $('delta').innerHTML=d==null?'':`<span class="${d>=0?'up':'down'}">${d>=0?'▲':'▼'} ${fmt$(Math.abs(d))} (${(d/95*100).toFixed(1)}%) from $95 epoch start</span>`;
- $('wl').textContent=`${hb.wins??'—'} / ${hb.losses??'—'}`;
- $('wr').textContent=hb.wins!=null?((hb.wins/(hb.wins+hb.losses||1))*100).toFixed(1)+'%':'—';
- $('cash').textContent=fmt$(hb.cash);$('openN').textContent=hb.open??'—';
- $('fills').textContent=w.fills??'—';$('scans').textContent=(hb.scans??'—').toLocaleString?.()??hb.scans;
+ const epochStart=Number(cfg.paper_bank_usd)||95;
+ const d=target!=null?target-epochStart:null;
+ $('delta').innerHTML=d==null?'':`<span class="${d>=0?'up':'down'}">${d>=0?'▲':'▼'} ${fmt$(Math.abs(d))} (${(d/epochStart*100).toFixed(1)}%) from ${fmt$(epochStart)} epoch start</span>`;
+ $('wl').textContent=`${pb.wins??'—'} / ${pb.losses??'—'}`;
+ $('wr').textContent=pb.wins!=null?((pb.wins/(pb.wins+pb.losses||1))*100).toFixed(1)+'%':'—';
+ $('cash').textContent=fmt$(pb.cash);$('openN').textContent=(paper?paper.open.length:hb.open)??'—';
+ $('fills').textContent=(paper?paper.fills:w.fills)??'—';$('scans').textContent=(hb.scans??'—').toLocaleString?.()??hb.scans;
  window._khWindow=(s.bars&&s.bars.window)||w.window||null; tickClock();
  $('host').textContent=(s.owner&&s.owner.host)||s.host;
  const age=hb.ts?Date.now()/1000-hb.ts:null;
- $('mode').textContent=(cfg.paper?'PAPER':'LIVE')+' · automation+learning ON';
+ $('mode').textContent=(cfg.live_enabled?'LIVE ENABLED':'PAPER')+' · automation+learning ON';
+ $('modeBtn').textContent=cfg.live_enabled?'MODE: LIVE ENABLED — tap for PAPER':'MODE: PAPER — tap for LIVE';
  $('stake').textContent=cfg.stake_pct?((cfg.stake_pct*100)+'% of bank, caps bind'):'—';
  setHTML($('badges'),
-   `<span class="badge ${cfg.paper?'paper':'live'}">${cfg.paper?'PAPER BANK':'LIVE BANK'}</span>`+
-   (cfg.resting_armed?'<span class="badge live">LIVE RESTING ARMED</span>':'')+
+   `<span class="badge ${cfg.live_enabled?'live':'paper'}">${cfg.live_enabled?'LIVE ENABLED':'PAPER BANK'}</span>`+
+   (w.live_blocked?'<span class="badge paused">LIVE BLOCKED — NO CREDENTIALS</span>':'')+
    (s.paused?'<span class="badge paused">⏸ PAUSED</span>':'<span class="badge ok">● TRADING</span>')+
    `<span class="badge ${age!=null&&age<10?'ok':'bad'}">${age!=null&&age<10?'HEARTBEAT LIVE':'HEARTBEAT STALE'}</span>`);
  $('pauseBtn').textContent=s.paused?'▶ RESUME TRADING':'⏸ PAUSE NEW FILLS';
@@ -461,18 +460,11 @@ window.kh.onState(s=>{window._khState=s;
      vd.textContent=r?`${r.verdict||'PASS'} · ${r.tier||r.band||''} · score ${r.score??'—'}`:'watching';
    });});
  // open
- const open=w.open||[];
+ const open=(paper?paper.open:w.open)||[];
  const openKey=open.map(o=>[o.bet_id||'',o.coin,o.side,o.ask,o.stake,o.window||'',o.tier||''].join(':')).join(',');
  if($('openList').dataset.key!==openKey){$('openList').dataset.key=openKey;
   $('openList').innerHTML=open.length?open.map(o=>`<div class="open-pos"><b>${o.coin.toUpperCase()} ${o.side}</b>
    ${fmt$(o.stake)} @ ${o.ask} · ${o.tier||o.band||''}${o.window&&o.window+300<Date.now()/1000?' · <span style="color:#f0cd5a">settling…</span>':''}<br><small>${o.bar_shape||''} fav ${o.bar_fav_ours??'—'}%</small></div>`).join(''):'Flat — hunting righteous edges.';}
- // resting
- const r=s.resting||{};
- setHTML($('resting'),`<div class="kv"><span>Status</span><b>${cfg.resting_armed?'ARMED — one shot, must win':'disarmed'}</b></div>
-  <div class="kv"><span>Orders attempted</span><b>${r.orders_attempted??0}</b></div>
-  <div class="kv"><span>Order</span><b>${r.order?JSON.stringify(r.order):'none placed yet'}</b></div>
-  <div class="kv"><span>Primary bank</span><b>${r.primary_bank||'paper'}</b></div>
-  <small style="color:#9db4dd">Righteous gates only · post-only · win flips primary bank to live</small>`);
  // learning
  const L=s.learn||{},adj=L.adjustments||{};
  setHTML($('learning'),
@@ -514,10 +506,12 @@ function tickClock(){
 }
 setInterval(tickClock,250);
 $('pauseBtn').onclick=()=>window.kh.pause($('pauseBtn').textContent.includes('PAUSE'));
+$('modeBtn').onclick=()=>{const live=$('modeBtn').textContent.includes('tap for LIVE');if(!live||confirm('Enable LIVE trading? Real orders, real money at risk.'))window.kh.mode(live);};
 $('voiceTog').onchange=e=>window.kh.voice(e.target.checked);
 $('autoTog').onchange=e=>window.kh.autostart(e.target.checked);
 $('folderBtn').onclick=()=>window.kh.openFolder();
 $('live-pauseBtn').onclick=()=>window.kh.pause($('live-pauseBtn').textContent.includes('PAUSE'));
+$('live-modeBtn').onclick=()=>{const live=$('live-modeBtn').textContent.includes('tap for LIVE');if(!live||confirm('Enable LIVE trading? Real orders, real money at risk.'))window.kh.mode(live);};
 $('live-voiceTog').onchange=e=>window.kh.voice(e.target.checked);
 $('live-autoTog').onchange=e=>window.kh.autostart(e.target.checked);
 $('live-folderBtn').onclick=()=>window.kh.openFolder();

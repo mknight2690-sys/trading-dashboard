@@ -5,22 +5,32 @@ KnightHand is the Bill & Ted Electron desktop app for the Polymarket
 It is **Polymarket only**: two tabs, **Polymarket Paper** and
 **Polymarket Live**, and Live has all the fixings of Paper.
 
+**Live is enabled by default** in the shipped trader config. With
+credentials configured in the trader `.env`, the Live tab shows the real
+wallet bank, real fills and real settlements. With no credentials the
+trader fails safe — the app shows **LIVE BLOCKED, NO ORDERS** and nothing
+is placed. The Mode button in Controls flips between LIVE and PAPER by
+writing the same config keys the trader reads (enabling Live asks for
+confirmation first). Real-money risk is plain: live losses are real, and
+nothing here guarantees profit.
+
 ## Features
 
 - Live streaming Tickwise bars for all 7 coins (BTC, ETH, SOL, XRP, DOGE,
   BNB, HYPE) via Polymarket Gamma + renderer CLOB WebSocket, updated in
   place (no flashing), with a measured render/feed latency badge.
-- Bank (settled equity), cash, W/L, win rate, fills, scans, bank chart,
-  window countdown, heartbeat age.
-- Open positions, fills & settlements feed (including settlement
-  corrections), learning loop (disabled tiers, probation, half-stakes,
-  per-tier ROI), resting-limit panel.
-- Live tab parity: same bars, bank chart, W/L, open order, feed, learning,
-  resting panel and controls, fed by live resting-limit events. Live is
-  **disarmed by default**; see the trader README for arming safely.
-- Controls: pause/resume new fills, voice announcing toggle, start at
-  logon, open trader folder. Tray icon with bank/W-L/open/pause; closing
-  the window minimizes to tray (the trader keeps running).
+- Paper tab: paper bank (settled equity), cash, W/L, win rate, fills,
+  scans, bank chart, window countdown, heartbeat age, open positions,
+  fills & settlements feed (including settlement corrections), learning
+  loop (disabled tiers, probation, half-stakes, per-tier ROI).
+- Live tab parity: same bars, bank chart, W/L, cash, open positions,
+  feed, learning and controls, fed by the live book (alerts carry an
+  explicit paper flag; the tabs never mix books). Live strip states
+  LIVE ENABLED / LIVE BLOCKED (no credentials) / PAPER SELECTED plainly.
+- Controls: pause/resume new fills, Live/Paper mode select, voice
+  announcing toggle, start at logon, open trader folder. Tray icon with
+  bank/W-L/open/pause/mode; closing the window minimizes to tray (the
+  trader keeps running).
 - Embedded code-stream drawer (trader log, one window, no console).
 - Scrollable, responsive layout.
 
@@ -43,11 +53,8 @@ task if its heartbeat goes stale).
 
 KnightHand reads trader state files (`bill_heartbeat.json`,
 `bill_watch.json`, `bill_alerts.jsonl`, `bill_learning.json`,
-`resting_limit_state.json`, `config.json`, `agent.log`) from the trader
-folder, defaulting to `../polymarket-trader`. Override with the
-`KNIGHTHAND_TRADER_DIR` environment variable. Pause/voice controls write
+`config.json`, `agent.log`) from the trader folder, defaulting to
+`../polymarket-trader`. Override with the `KNIGHTHAND_TRADER_DIR`
+environment variable. Pause/voice/mode controls write
 `knighthand_pause.json` / `config.json` in that folder — the same files
 the trader reads.
-
-Paper first. Live trading can lose real money; nothing here guarantees
-profit.

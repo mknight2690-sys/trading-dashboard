@@ -1,15 +1,18 @@
 # Trading Dashboard — KnightHand, Polymarket Trader, Bishop Trader
 
-Paper-first trading tools by Bill Knight & Ted Knight. **Nothing here
-guarantees profit.** Prove everything on paper before risking real money;
-5-minute binary markets and leveraged perps can lose the full stake.
+Trading tools by Bill Knight & Ted Knight. **The Polymarket trader ships
+with live ENABLED by default** — with credentials configured it places
+real orders with real money; with none it fails safe and places no
+orders. **Nothing here guarantees profit.** 5-minute binary markets and
+leveraged perps can lose the full stake; paper mode is one config flip
+away (`live_enabled: false, paper: true`).
 
 ## Components
 
 | Folder | What it is |
 |---|---|
-| [`knighthand/`](knighthand/) | Electron desktop app, **Polymarket only**: Paper + Live tabs with full parity (streaming bars, bank/W-L, open positions, fills/settlements, learning, resting-limit panel, pause/voice, tray, embedded code stream). |
-| [`polymarket-trader/`](polymarket-trader/) | Standalone Polymarket 5-minute up/down trader: automation + learning, hard caps, settlement corrections, fenced post-only resting-limit live path. Paper by default, live disarmed by default. |
+| [`knighthand/`](knighthand/) | Electron desktop app, **Polymarket only**: Paper + Live tabs with full parity (streaming bars, bank/W-L, open positions, fills/settlements, learning, pause/voice/mode controls, tray, embedded code stream). |
+| [`polymarket-trader/`](polymarket-trader/) | Standalone Polymarket 5-minute up/down trader: automation + learning, hard caps, settlement corrections, real FOK live execution. **Live enabled by default; no credentials = no orders (fail safe); paper selectable.** |
 | [`bishop-trader/`](bishop-trader/) | **Separate** Hyperliquid paper trader (Bishop Knight). Not integrated into KnightHand or the Polymarket trader; paper only, no live keys. |
 | `index.html` + state JSON | Existing static dashboard (GitHub Pages). |
 | `seven-knights/` | Existing Seven Knights page. |
@@ -18,22 +21,26 @@ guarantees profit.** Prove everything on paper before risking real money;
 KnightHand and the Polymarket trader contain **no Hyperliquid/Bishop
 code**. Bishop lives only in `bishop-trader/` as its own component.
 
-## Quick start (paper, no keys)
+## Quick start
 
 ```bash
-cd polymarket-trader && ./install.sh && ./run.sh --dry   # dry scan
-./run.sh                                                  # paper loop
-cd ../knighthand && npm install && npm start              # watch it
+cd polymarket-trader && ./install.sh && ./run.sh --dry   # dry scan, no orders
+./run.sh                                                  # LIVE if .env credentials set
+cd ../knighthand && npm install && npm start              # watch Paper + Live
 ```
 
-KnightHand defaults to reading `../polymarket-trader`; override with
-`KNIGHTHAND_TRADER_DIR`.
+For paper only: set `"live_enabled": false, "paper": true` in
+`polymarket-trader/config.json` (or use KnightHand's Mode button) before
+running. KnightHand defaults to reading `../polymarket-trader`; override
+with `KNIGHTHAND_TRADER_DIR`.
 
 ## Safety rules baked in
 
-- Paper default everywhere; live resting limit disarmed by default.
-- Credentials from environment / `.env` only — never commit `.env`.
-- Hard caps and disabled tiers live in code, not prose.
+- Live enabled by default, but **credentials from environment / `.env`
+  only** — never commit `.env`; with no credentials the trader places no
+  orders and never fakes live fills as paper.
+- Hard caps and disabled tiers live in code, not prose; live stake capped
+  by `live_stake_cap_usd`.
 - State, logs, alerts, balances and screenshots are git-ignored and
   never published.
 

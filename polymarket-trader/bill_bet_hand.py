@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Bill Knight bet hand. the operator Dec17 01:22 EST: all bots off, Bill watches
-bars and bets himself. Fresh Bill paper $95 epoch1 + live resting-limit resting bet.
-Reuses verified quant/bar/judge/resting code from seven_llm_agent by import;
+bars and bets himself. Live is ENABLED by default (config
+live_enabled=true, paper=false): fills are real FOK market orders sized
+from the live wallet bank. With no credentials in env/.env the hand fails
+safe - it scans and reports LIVE BLOCKED but places NO orders and never
+fakes a live fill as paper. Select paper with live_enabled=false +
+paper=true; the paper book then runs exactly as before.
+Reuses verified quant/bar/judge code from seven_llm_agent by import;
 Automation + learning fills only; no other bots. Voice = Bill only.
 the operator Dec17 02:20 EST scale-past-cap doctrine: when live bank reaches
 $1,000 stake cap, scale stake past cap +25% steps testing depth/
@@ -28,7 +33,6 @@ same trade numbers; Bill judgment encoded in script: learning-ranked,
 probation half-stake, direction/opposite caps. Tightened per learning
 evidence: seven_fav killed (n4 ROI-67%), losing groups n>=5 ROI<=-10%
 half-staked (sol/xrp/snapping_down/ask.85-.92 join btc/score7+).
-resting-limit resting stays armed per the operator standing order.
 the operator Dec17 02:56 EST learning loop: learn as you go, same amount of
 trades, higher winner percentage with time. Every settle updates
 per-tier/score-band/ask-band/bar-shape/coin stats in bill_learning.json;
@@ -41,6 +45,8 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import seven_llm_agent as A
+import executors, live_creds
+import executors, live_creds
 
 STATE = os.path.join(HERE, "bill_paper_state.json")
 TRADES = os.path.join(HERE, "bill_paper_trades.jsonl")
@@ -50,7 +56,9 @@ HB = os.path.join(HERE, "bill_heartbeat.json")
 LEARN = os.path.join(HERE, "bill_learning.json")
 CAND = os.path.join(HERE, "bill_candidates.json")
 APPR = os.path.join(HERE, "bill_approvals.json")
-PAUSE = os.path.join(HERE, "knighthand_pause.json")  # KnightHand app pause: no new fills, settle/scan/resting-limit continue
+PAUSE = os.path.join(HERE, "knighthand_pause.json")  # KnightHand app pause: no new fills, settle/scan continue
+LIVE_STATE = os.path.join(HERE, "bill_live_state.json")
+LIVE_TRADES = os.path.join(HERE, "bill_live_trades.jsonl")
 OWNER = os.path.join(HERE, "knighthand_owner.json")
 ZERO_AUTOMATION = False  # the operator Dec17 04:45: previous automation back ON + keep learning; Bill still judges/badges q1m, approvals also honored
 AUTO_FILL = True  # the operator Dec17 04:45
@@ -62,7 +70,7 @@ def _loop_watchdog():
         time.sleep(5)
         stall = time.time() - LOOP_WATCHDOG["last"]
         if stall > 40:
-            try: log(f"LOOP WATCHDOG stall {stall:.0f}s >40s, exiting for task restart (state saved, resting-limit resting resumes, no force)")
+            try: log(f"LOOP WATCHDOG stall {stall:.0f}s >40s, exiting for task restart (state saved, resumes, no force)")
             except Exception: pass
             os._exit(3)
 
@@ -492,7 +500,7 @@ def settle(st):
         st["settled_keys"] = sorted(settled_set)[-500:]
         sync_bank(st); save_state(st)  # atomic bank before sizing/alerts
         for o, won, pnl, latency, key, source, det, ref_info in events:
-            alert({"event": "settled", "bet_id": key, "coin": o["coin"], "side": o["side"],
+            alert({"event": "settled", "paper": True, "bet_id": key, "coin": o["coin"], "side": o["side"],
                    "band": o["band"], "window": o["window"], "won": won, "pnl": pnl,
                    "settle_latency_s": latency, "settle_source": source,
                    "outcome_prices": det.get("prices"), "ref": ref_info,
@@ -504,7 +512,7 @@ def settle(st):
             if not DRY:
                 bill_announce(f"Bill Knight {'winner' if won else 'loser'}. {o['coin'].upper()} {o['side']} paper {'profit' if won else 'loss'} {abs(pnl):.2f} dollars. Bank {st['equity']:.2f} dollars.")
         for r, actual_won, pnl_new, det in corrections:
-            alert({"event": "settle_correction", "bet_id": r["bet_id"], "coin": r["coin"],
+            alert({"event": "settle_correction", "paper": True, "bet_id": r["bet_id"], "coin": r["coin"],
                    "side": r["side"], "window": r["window"], "won": actual_won,
                    "pnl": pnl_new, "outcome_prices": det.get("prices"),
                    "bank": st["equity"], "cash": st["cash"],
@@ -523,10 +531,10 @@ def scan_once(st):
     now = A.synced_now(); ts = int(now); ts -= ts % 300; tau = ts + 300 - now
     rows = []
     if not (3 <= tau <= 300): return rows, ts, tau  # the operator Dec17 open season till end
-    toks, books = A._resting_books(ts)
+    toks, books = A._window_books(ts)
     def coin_rows(item):
         coin, tk = item; out = []
-        sides = [A._resting_side(books.get(tk[i])) for i in (0, 1)]
+        sides = [A._book_side(books.get(tk[i])) for i in (0, 1)]
         fpn, fosc = A.fresh_quant(coin, ts); pc = A.nov28_pcons(coin, ts)
         o = (fosc or {}).get("score_up"); bp = A.bar_path_summary(ts, coin)
         for i, side in enumerate(("Up", "Down")):
@@ -550,7 +558,7 @@ def scan_once(st):
                          "suggested_stake": None,
                          "verdict": j.get("verdict"), "score": j.get("score"), "tier": j.get("tier"),
                          "band": j.get("band"), "confluences": j.get("confluences"),
-                         "invalidation": j.get("invalidation"), "dirt": bool(0.05<=ask<=0.16), "gap_band": bool(0.16<ask<0.35), "resting_eligible": bool(0.05<=ask<=0.16 and (gate or 0)>=0.80 and (pcs or 0)>=0.80 and (opp is not None and opp<0.92) and (osc is not None and osc>=0) and (j.get("score") or 0)>=7)})
+                         "invalidation": j.get("invalidation"), "dirt": bool(0.05<=ask<=0.16), "gap_band": bool(0.16<ask<0.35), "dirt_eligible": bool(0.05<=ask<=0.16 and (gate or 0)>=0.80 and (pcs or 0)>=0.80 and (opp is not None and opp<0.92) and (osc is not None and osc>=0) and (j.get("score") or 0)>=7)})
         return out
     with ThreadPoolExecutor(max_workers=7) as ex:
         for out in ex.map(coin_rows, list(toks.items())): rows.extend(out)
@@ -583,7 +591,165 @@ def load_approvals(st):
     return out
 
 
-def maybe_fill(st, rows):
+
+# --- Live mode (enabled by default; fail-safe without credentials) --------
+_LIVE_EXEC = [None]
+_LIVE_BLOCK_LOG = [0.0]
+def live_enabled():
+    A.load_cfg()
+    return bool(A.CFG.get("live_enabled")) and not A.CFG.get("paper")
+def live_blocked_reason():
+    """None if live orders may be attempted; else why they must not be.
+    Credentials are env/.env only - never read from repo files."""
+    try:
+        live_creds.load()
+    except Exception as e:
+        return str(e)
+    return None
+def _live_executor():
+    if _LIVE_EXEC[0] is None:
+        _LIVE_EXEC[0] = executors.LiveExecutor(live_creds.load(), books_fn=A.books_fn)
+    return _LIVE_EXEC[0]
+def load_live_state():
+    try:
+        lst = json.load(open(LIVE_STATE, encoding="utf-8-sig"))
+    except Exception:
+        lst = {"wins": 0, "losses": 0, "fills": 0, "open": {}, "attempted": [],
+               "settled_keys": [], "bank": None, "bank_ts": None, "blocked": None}
+    lst.setdefault("open", {}); lst.setdefault("settled_keys", [])
+    lst.setdefault("attempted", []); lst.setdefault("last_fill_ts", {})
+    return lst
+def save_live_state(lst):
+    tmp = LIVE_STATE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f: json.dump(lst, f, indent=1, default=str)
+    os.replace(tmp, LIVE_STATE)
+def live_bank(lst):
+    """Fresh wallet balance; last known on read failure (never invented)."""
+    try:
+        v = A.wallet()
+        lst["bank"] = round(float(v), 4); lst["bank_ts"] = time.time()
+        A._WALLET_CACHE.update({"ts": time.time(), "val": lst["bank"]})
+    except Exception as e:
+        lst["blocked"] = f"wallet read failed: {e}"
+    return lst.get("bank")
+def live_equity(lst):
+    bank = live_bank(lst)
+    if bank is None: return None
+    return round(bank + sum(x.get("cost", 0) for x in lst["open"].values()), 4)
+def settle_live(lst):
+    """Settle open live positions on true Polymarket resolution. Bank is
+    always a fresh wallet read; winning shares redeem through Polymarket
+    (enable auto-redeem in account settings so proceeds return to balance)."""
+    now = time.time(); settled = set(lst["settled_keys"]); changed = False
+    for key, o in list(lst["open"].items()):
+        if key in settled:
+            del lst["open"][key]; changed = True; continue
+        if now < o["window"] + 300: continue
+        out = A.poly_outcome(o["coin"], o["window"])
+        if out is None: continue
+        won = (out == 1) == (o["side"] == "Up")
+        pnl = round((o["shares"] if won else 0.0) - o["cost"], 4)
+        lst["wins" if won else "losses"] += 1
+        del lst["open"][key]; settled.add(key); changed = True
+        bank = live_bank(lst)
+        alert({"event": "settled", "paper": False, "bet_id": key, "coin": o["coin"],
+               "side": o["side"], "band": o.get("band"), "window": o["window"],
+               "won": won, "pnl": pnl, "bank": bank,
+               "wins": lst["wins"], "losses": lst["losses"]})
+        log(f"LIVE SETTLE {o['coin']} {o['side']} won={won} pnl={pnl} bank={bank}")
+        learn_record(o, won, pnl, key)
+        if not DRY:
+            bill_announce(f"Bill Knight {'winner' if won else 'loser'}. {o['coin'].upper()} {o['side']} live {'profit' if won else 'loss'} {abs(pnl):.2f} dollars. Bank {(bank or 0):.2f} dollars.")
+    if changed:
+        lst["settled_keys"] = sorted(settled)[-500:]
+        save_live_state(lst)
+    return lst
+def live_fill(lst, cands):
+    """Real FOK market orders under the same gates/caps as paper. A fill is
+    recorded only when the venue confirms ok + order_id; anything else is a
+    logged no-fill. Never falls back to paper bookkeeping."""
+    reason = live_blocked_reason()
+    if reason:
+        lst["blocked"] = reason; save_live_state(lst)
+        if time.time() - _LIVE_BLOCK_LOG[0] >= 60:
+            _LIVE_BLOCK_LOG[0] = time.time()
+            log(f"LIVE BLOCKED - no orders attempted: {reason}")
+        return lst
+    lst["blocked"] = None
+    equity = live_equity(lst)
+    if equity is None or equity <= 0:
+        log(f"LIVE BLOCKED - wallet bank unreadable/empty ({lst.get('blocked')}); no orders attempted")
+        save_live_state(lst); return lst
+    cash = lst["bank"]
+    cap_usd = float(A.CFG.get("live_stake_cap_usd") or 1000.0)
+    for r in cands:
+        now = time.time()
+        opp_open = [x for x in lst["open"].values()
+                    if x["coin"] == r["coin"] and x.get("window") == r["window"]
+                    and x["side"] != r["side"]]
+        if opp_open: continue
+        _prefix = f"{r['window']}:{r['coin']}:{r['side']}:"
+        _prior = {k for k in (list(lst.get("attempted", [])) + list(lst.get("settled_keys", [])) + list(lst["open"].keys())) if str(k).startswith(_prefix)}
+        if len(_prior) >= MAX_SAME_COIN_SIDE_WINDOW_FILLS: continue
+        if now - lst["last_fill_ts"].get(f"{r['coin']}:{r['side']}", 0) < 30: continue
+        open_stake = sum(x["stake"] for x in lst["open"].values())
+        coin_stake = sum(x["stake"] for x in lst["open"].values() if x["coin"] == r["coin"])
+        dir_window_stake = sum(x["stake"] for x in lst["open"].values()
+                               if x.get("window") == r["window"] and x["side"] == r["side"])
+        coin_window_stake = sum(x["stake"] for x in lst["open"].values()
+                                if x.get("window") == r["window"] and x["coin"] == r["coin"])
+        base = min(cap_usd, max(1.0, 0.05 * equity))
+        mult = 1.0
+        if r["tier"] in ("seven_fav", "seven_fav_early", "bill_favhi", "bill_bar_fav_early"): mult = 0.5
+        if r["band"] == "dirt" and ((r["gate_prob"] or 0) >= 0.80 or r.get("tier") in ("bill_bar_mid","bill_bar_fav_early","bill_mid_early","bill_favhi")) and (r["pcons_side"] or 0) >= 0.80 and 0.10 <= r["ask"] <= 0.16: mult = 1.5
+        if r["verdict"] == "TEST-SMALL" or r["bar_action"] == "test_small": mult *= 0.5
+        mult *= r.get("learn_mult", 1.0)
+        stake = round(float(r["_approval"]["stake"]), 2) if r.get("_approval") else round(base * mult, 2)
+        stake = min(stake, cap_usd)
+        if (open_stake + stake > 0.25 * equity
+                or coin_stake + stake > 0.10 * equity
+                or dir_window_stake + stake > 0.05 * equity
+                or coin_window_stake + stake > 0.05 * equity
+                or stake > cash):
+            log(f"LIVE CAP skip {r['coin']} {r['side']} ${stake} equity ${equity:.2f} cash ${cash:.2f}")
+            continue
+        limit = round(min(0.99, r["ask"] + 0.03), 2)
+        shares = round(stake / limit, 2)
+        if DRY:
+            log(f"DRY would place LIVE order {r['coin']} {r['side']} ${stake} {shares} shares limit {limit} {r['verdict']} score{r['score']}")
+            continue
+        key = f"{r['window']}:{r['coin']}:{r['side']}:{int(now*1000)}"
+        lst["attempted"] = (lst["attempted"] + [key])[-200:]
+        res = _live_executor().execute([{"token": r["token"], "shares": shares, "limit": limit}])
+        res = res[0] if res else {"ok": False, "error": "empty executor result"}
+        if not (res.get("ok") and res.get("order_id")):
+            log(f"LIVE NO-FILL {r['coin']} {r['side']} ${stake} limit {limit}: {res.get('error') or res.get('raw') or res}")
+            save_live_state(lst); continue
+        filled_shares = float(res.get("taking_amount") or res.get("shares") or shares)
+        cost = round(float(res.get("making_amount") or stake), 4)
+        fee = round(max(0.0, cost - filled_shares * r["ask"]), 4)
+        o = dict(r); o.update({"bill_approved": bool(r.get("_approval")),
+            "approval_id": (r.get("_approval") or {}).get("id"), "bet_id": key,
+            "stake": stake, "cost": cost, "fee": fee, "shares": filled_shares,
+            "limit": limit, "order_id": res["order_id"], "paper": False,
+            "filled_ts": time.time()})
+        lst["open"][key] = o; lst["fills"] += 1
+        lst["last_fill_ts"][f"{r['coin']}:{r['side']}"] = now
+        if r.get("_approval"):
+            lst["consumed_approvals"] = (lst.get("consumed_approvals", []) + [r["_approval"]["id"]])[-200:]
+        cash = round(cash - cost, 4); lst["bank"] = cash
+        save_live_state(lst)
+        with open(LIVE_TRADES, "a", encoding="utf-8") as f: f.write(json.dumps(o, default=str) + "\n")
+        alert({"event": "fill", "paper": False, "coin": r["coin"], "side": r["side"],
+               "band": r["band"], "tier": r["tier"], "stake": stake, "ask": r["ask"],
+               "prob": r["gate_prob"], "score": r["score"], "bar_shape": r["bar_shape"],
+               "bar_fav_ours": r["bar_fav_ours"], "bank": round(cash + sum(x.get("cost",0) for x in lst["open"].values()), 4),
+               "cash": cash, "order_id": res["order_id"]})
+        bill_announce(f"Bill Knight live fill. {r['coin'].upper()} {r['side']} {stake:.2f} dollars at {r['ask']:.2f}. Bank {cash:.2f} dollars.")
+    save_live_state(lst)
+    return lst
+
+def maybe_fill(st, rows, lst=None):
     # Bill hand fence on top of judge: no collapsed model, bar-honor binds.
     def late_fav(r):
         # the operator Dec17 01:46: late favs favouring one side <=60s not bet.
@@ -652,7 +818,7 @@ def maybe_fill(st, rows):
         r["suggested_stake"] = round(max(1.0, 0.05*st["equity"]) * _m, 2)
     _now=A.synced_now(); _w=int(_now); _w-=_w%300; write_candidates(st, rows, window=_w, tau=_w+300-_now)
     if True:  # automation ON + Bill manual approvals both honored
-        apprs=load_approvals(st); approved=[]
+        apprs=load_approvals(st if lst is None else {**st, "consumed_approvals": list(st.get("consumed_approvals", [])) + list(lst.get("consumed_approvals", []))}); approved=[]
         for a in apprs:
             for r in rows:
                 if (str(a.get("coin","")).lower()==r["coin"] and a.get("side")==r["side"]
@@ -664,7 +830,7 @@ def maybe_fill(st, rows):
         cands=(approved if ZERO_AUTOMATION else cands+approved)
     try:
         if json.load(open(PAUSE, encoding="utf-8-sig")).get("paused"):
-            if cands: log(f"KNIGHTHAND PAUSED: {len(cands)} candidate(s) held, no new fills (settlement + resting-limit continue)")
+            if cands: log(f"KNIGHTHAND PAUSED: {len(cands)} candidate(s) held, no new fills (settlement continues)")
             cands = []
     except Exception: pass
     # the operator Dec17 01:44: multiple bets per window, incl same coin/side re-entry
@@ -674,6 +840,14 @@ def maybe_fill(st, rows):
     # ~17.5% bank). Add per-window direction cap: same side, all coins, same
     # window <=10% equity; per-coin-window <=5% equity (one full stake).
     # Multiple bets still allowed across coins/sides/windows when righteous.
+    if live_enabled():
+        if lst is None: lst = load_live_state()
+        live_fill(lst, cands)
+        return st
+    if live_enabled():
+        if lst is None: lst = load_live_state()
+        live_fill(lst, cands)
+        return st
     st.setdefault("last_fill_ts", {})
     for x in st["open"].values():
         k = f"{x['coin']}:{x['side']}"
@@ -734,20 +908,11 @@ def maybe_fill(st, rows):
         o = dict(r); o.update({"bill_approved": bool(r.get("_approval")), "approval_id": (r.get("_approval") or {}).get("id"), "bet_id": key, "stake": stake, "cost": cost, "fee": fee, "shares": shares, "filled_ts": time.time()})
         st["open"][key] = o; sync_bank(st); save_state(st)
         with open(TRADES, "a", encoding="utf-8") as f: f.write(json.dumps(o) + "\n")
-        alert({"event": "fill", "coin": r["coin"], "side": r["side"], "band": r["band"], "tier": r["tier"],
+        alert({"event": "fill", "paper": True, "coin": r["coin"], "side": r["side"], "band": r["band"], "tier": r["tier"],
                "stake": stake, "ask": r["ask"], "prob": r["gate_prob"], "score": r["score"],
                "bar_shape": r["bar_shape"], "bar_fav_ours": r["bar_fav_ours"], "bank": st["equity"], "cash": st["cash"]})
         bill_announce(f"Bill Knight paper fill. {r['coin'].upper()} {r['side']} {stake:.2f} dollars at {r['ask']:.2f}. Bank {st['equity']:.2f} dollars.")
     return st
-
-def resting_worker():
-    try:
-        import seven_resting_limit as rl
-        w = rl.RestingLimit(lambda: (A.load_cfg(), A.CFG)[1], A.resting_scan_candidates,
-                            A.resting_revalidate, A.poly_outcome, log, bill_announce)
-        w.run_forever(now_fn=A.synced_now)
-    except Exception as e:
-        log(f"resting fatal {e!r}")
 
 def main():
     try:
@@ -757,17 +922,21 @@ def main():
             log("duplicate Bill hand blocked"); return
     except Exception: pass
     A.load_cfg(); A.sync_clock()
-    st = load_state()
+    st = load_state(); lst = load_live_state(); lst = load_live_state()
     learn_review(force=True, bank=st["equity"])
-    log(f"Bill hand online epoch{st.get('epoch',1)} paper bank {st['equity']} W{st['wins']}/L{st['losses']} dry={DRY} liveresting-limit armed={A.CFG.get('resting_limit_live_armed')}")
+    _live = live_enabled(); _blocked = live_blocked_reason() if _live else None
+    log(f"Bill hand online mode={'LIVE' if _live else 'PAPER'} paper bank {st['equity']} W{st['wins']}/L{st['losses']} live W{lst['wins']}/L{lst['losses']} dry={DRY}" + (f" LIVE BLOCKED - no orders will be attempted: {_blocked}" if _blocked else ""))
     threading.Thread(target=A.bar_sampler, daemon=True).start()
     threading.Thread(target=A.tickwise_bar_sampler, daemon=True).start()
     if DRY:
         time.sleep(8)
-        rows, ts, tau = scan_once(st); maybe_fill(st, rows)
-        print(json.dumps({"window": ts, "tau": round(tau, 1), "rows": rows[:14], "bank": st["equity"]}, default=str))
+        rows, ts, tau = scan_once(st); maybe_fill(st, rows, lst)
+        print(json.dumps({"window": ts, "tau": round(tau, 1), "rows": rows[:14],
+                          "mode": "LIVE" if live_enabled() else "PAPER",
+                          "live_enabled": live_enabled(),
+                          "live_blocked": live_blocked_reason() if live_enabled() else None,
+                          "orders_attempted": 0, "bank": st["equity"]}, default=str))
         return
-    threading.Thread(target=resting_worker, daemon=True).start()
     LOOP_WATCHDOG["last"] = time.time()
     threading.Thread(target=_loop_watchdog, daemon=True).start()
     bill_announce(f"Bill Knight reporting. Automation back on, learning as I go. Bank {st['equity']:.2f} dollars.")
@@ -777,16 +946,34 @@ def main():
         _t0 = time.time()
         try:
             with LOCK:
-                st = settle(load_state())
+                st = settle(load_state()); lst = settle_live(load_live_state()); lst = settle_live(load_live_state())
                 rows, ts, tau = scan_once(st); scans += 1
                 st = settle(st)  # atomic bank recalc before sizing new stakes
                 learn_review(bank=st["equity"])
-                st = maybe_fill(st, rows)
+                st = maybe_fill(st, rows, lst)
                 if time.time() - last_snap >= 5:
                     last_snap = time.time()
+                    _live = live_enabled()
+                    _lbank = live_bank(lst) if _live else lst.get("bank")
+                    _lequity = (round(_lbank + sum(x.get("cost",0) for x in lst["open"].values()), 4)
+                                if _lbank is not None else None)
                     snap = {"ts": time.time(), "window": ts, "tau": round(tau, 1),
-                            "bank": st["equity"], "cash": st["cash"], "wins": st["wins"], "losses": st["losses"],
-                            "fills": st["fills"], "scans": scans, "zero_automation": ZERO_AUTOMATION, "auto_fill": AUTO_FILL, "manual_only": ZERO_AUTOMATION, "open": list(st["open"].values()),
+                            "mode": "LIVE" if _live else "PAPER", "live_enabled": _live,
+                            "live_blocked": lst.get("blocked") if _live else None,
+                            "bank": _lequity if _live else st["equity"],
+                            "cash": _lbank if _live else st["cash"],
+                            "wins": lst["wins"] if _live else st["wins"],
+                            "losses": lst["losses"] if _live else st["losses"],
+                            "fills": lst["fills"] if _live else st["fills"],
+                            "paper": {"bank": st["equity"], "cash": st["cash"], "wins": st["wins"],
+                                      "losses": st["losses"], "fills": st["fills"],
+                                      "open": list(st["open"].values())},
+                            "live": {"bank": _lequity, "cash": _lbank, "wins": lst["wins"],
+                                     "losses": lst["losses"], "fills": lst["fills"],
+                                     "blocked": lst.get("blocked") if _live else None,
+                                     "open": list(lst["open"].values())},
+                            "scans": scans, "zero_automation": ZERO_AUTOMATION, "auto_fill": AUTO_FILL, "manual_only": ZERO_AUTOMATION,
+                            "open": list(lst["open"].values()) if _live else list(st["open"].values()),
                             "learning": {"probation": list(load_learning()["probation"]),
                                          "disabled_tiers": load_learning()["disabled_tiers"],
                                          "raised": list(load_learning()["adjustments"])},
@@ -795,8 +982,11 @@ def main():
                     with open(tmp, "w", encoding="utf-8") as f: json.dump(snap, f, indent=1, default=str)
                     os.replace(tmp, SNAP)
                     with open(HB, "w", encoding="utf-8") as f:
-                        json.dump({"ts": time.time(), "who": "Bill Knight", "bank": st["equity"], "cash": st["cash"],
-                                   "wins": st["wins"], "losses": st["losses"], "open": len(st["open"]), "scans": scans,
+                        json.dump({"ts": time.time(), "who": "Bill Knight",
+                                   "mode": snap["mode"], "live_enabled": _live, "live_blocked": snap["live_blocked"],
+                                   "bank": snap["bank"], "cash": snap["cash"],
+                                   "wins": snap["wins"], "losses": snap["losses"],
+                                   "open": len(snap["open"]), "scans": scans,
                                    "host": os.environ.get("COMPUTERNAME", "")}, f)
                     with open(OWNER, "w", encoding="utf-8") as f:
                         json.dump({"host": os.environ.get("COMPUTERNAME", ""), "ts": time.time(),

@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """7 LLM Polymarket 5m agents. One specialist per coin.
 Binance history profile + live chart features + Tickwise bar motion -> Nous LLM p_up.
-LiveExecutor FOK market orders, stake max($1,5% wallet). Persistent learning ledger.
+LiveExecutor FOK market orders, stake max($1,5% wallet) capped by
+live_stake_cap_usd. Live is ENABLED by default (config live_enabled=true,
+paper=false); with no credentials in env/.env every live path fails safe
+and places NO orders. Set live_enabled=false + paper=true for paper mode.
+Persistent learning ledger.
 """
 import os,sys,json,time,math,threading,statistics,requests,subprocess,queue,re
 from concurrent.futures import ThreadPoolExecutor
@@ -438,7 +442,7 @@ SHARED_LESSONS=[
  "Judge Binance/bar FIRST, never anchor p_up to ask; shrink prob toward market mid (adverse selection).",
  "Settlement truth is Polymarket resolution, not Binance candle (17.7% disagreed).",
  "ANTI-OVERFIT (the operator Dec13): one fill is n=1, win OR loss. Never loosen/tighten gates, prob, or stake from a single outcome; tuning needs n>=50 fills and halves that agree. A dirt win (ETH 0.083, signal ask was 0.15, requote luck) does not prove dirt always pays; a dirt loss does not kill it (breakeven WR at 0.16 is 16.1%). Calibration stats fed to you are shrunk/winsorized - trust shrunk, ignore raw small-n.",
- "Paper by default; live only when the operator arms it; stake max($1,5%), announcer fill-only.",
+ "Live enabled by default; paper only when the operator selects it (live_enabled=false, paper=true); no credentials = no orders, fail safe; stake max($1,5%) capped, announcer fill-only.",
  "JUDGMENT LAYER (the operator Dec13): every candidate scored like a full TA checklist - geometry/prob/shrink-edge/tau/osc/bar shape+memory/alignment confluences, invalidation written, verdict TAKE full stake / TEST-SMALL half / PASS. Calib TAKE ROI+198% halves agree, PASS -61%. Prob<.80 dirt and tau<35 are PASS, never argue.",
  "NOV28-BETTER MAIN BOOK (the operator Dec16 16:33: November 28 Tickwise but even better = continuous pcons TWAP60 both-sides bands PLUS your knight judgment/bar intuition/memory/autonomy/mid-fav, profitable edges only; gap .16-.35 and tau<35 banned unless forward test proves them): tau35-80, spread<=.05, edge=pcons-ask-fee; dirt .05-.16 pcons>=.80 opp<.92 edge>=.03 (ROI+282.6 n7 halves agree), mid .35-<.60 pcons>=.90 edge>=.08 (+32.8 n11), fav .60-.92 pcons>=.97 edge>=.03 half-size (+4.7 n21). BANNED .16-.35 (0/48 cells), tau<35 (0/15), ask<.05/>.92, Nov28 wholesale. Nov28 day +$255.93 was a regime sample, not a rate. Every fill/outcome tagged nov28_mode+band; judge after 30 paper fills.",
  "BAR INTUITION (the operator Dec13): watching your exact Tickwise bar long enough builds a gut feeling. Compare current tickwise_bar_path shape (steady_strong/snapping/fading/flippy/weak_wander), velocity and flips to your remembered bar_intuition episodes and shape_stats before predicting; name the feel in your reason. Intuition is memory, not a gate.",
@@ -645,7 +649,7 @@ def settle_pending():
   for _c in COINS:
    try:build_knight_memory(_c,event="settlement: memory refreshed from outcomes")
    except Exception as e:log(f"{_c} memory settle err {e!r}")
-STATUS={"agents":{},"trades":[],"wallet":None,"mode":"PAPER","paper":True}
+STATUS={"agents":{},"trades":[],"wallet":None,"mode":"LIVE","paper":False}
 PRED={};PRED_HIST={};NOV28_LAST={};WATCH_SKIP=set();FAV_REQUOTE_LAST={}  # Dec16 fav-conversion cooldown
 def _watch_log(ts,coin,reason,detail=""):
  _k=(ts,coin,reason)
@@ -655,16 +659,22 @@ BOOK_STATE={};SPOT_HIST={};SPOT_LOCK=threading.Lock();PCONS_CACHE={};PCONS_BACKF
 def save_status():
  try:
   try:
-   _c=json.load(open(os.path.join(HERE,"config.json")));STATUS["paper"]=bool(_c.get("paper"));STATUS["mode"]="PAPER" if STATUS["paper"] else "LIVE"
+   _c=json.load(open(os.path.join(HERE,"config.json")));STATUS["paper"]=not bool(_c.get("live_enabled",not _c.get("paper",False)));STATUS["mode"]="PAPER" if STATUS["paper"] else "LIVE"
   except:pass
   STATUS["updated_ms"]=int(time.time()*1000)
   _atomic_json(os.path.join(HERE,"status.json"),STATUS)
  except:pass
-CFG={'kill': False, 'paper': True, 'edge': 0.02, 'stake_pct': 0.05, 'max_window_stake_pct': 0.25, 'voice': True, 'sound': True, 'coin_edge': {'bnb': 0.03, 'eth': 0.01, 'hype': 0.02}, 'prob_floor': 0.55, 'max_same_side': 3, 'paper_fee_rate': 0.01, 'fee_rate': 0.01, 'coin_fee_rate': {'btc': 0.05}, 'cashout_min_net_pct': 0.05, 'cashout_min_net_pct_late': 0.02, 'cashout_slippage': 0.01, 'lean_fav_min_pct': 60, 'lean_cheap_ask_max': 0.16, 'lean_opp_block_pct': 90, 'longshot_ask_min': 0.05, 'longshot_ask_max': 0.16, 'longshot_prob_min': 0.8, 'longshot_edge_min': 0.08, 'paper_bank_usd': 95, 'paper_epoch': 6, 'longshot_only': True, 'hold_to_settlement': True, 'paper_order_latency_s': 1.2, 'paper_depth_haircut': 0.3, 'longshot_opp_max': 0.9, 'longshot_shrink_min': 0.45, 'longshot_shrink_btc_min': 0.52, 'longshot_shrink_edge_min': 0.08, 'dirt_ask_min': 0.05, 'dirt_ask_max': 0.16, 'dirt_prob_min': 0.8, 'dirt_opp_max': 0.92, 'nov28_ask_max': 0.16, 'nov28_prob_min': 0.8, 'nov28_edge_min': 0.2, 'dirt_tau_min': 35, 'dirt_tau_max': 90, 'osc_score_min': 0, 'judgment_enabled': True, 'judgment_test_mult': 0.5, 'nov28_mode_enabled': True, 'seven_mid_enabled': True, 'seven_fav_enabled': False, 'seven_fav_early_enabled': False}  # AUDIT Dec14 12:41 fallback defaults mirror righteous dirt gates; torn config must never widen ask/prob
+CFG={'kill': False, 'paper': False, 'live_enabled': True, 'live_stake_cap_usd': 1000.0, 'edge': 0.02, 'stake_pct': 0.05, 'max_window_stake_pct': 0.25, 'voice': True, 'sound': True, 'coin_edge': {'bnb': 0.03, 'eth': 0.01, 'hype': 0.02}, 'prob_floor': 0.55, 'max_same_side': 3, 'paper_fee_rate': 0.01, 'fee_rate': 0.01, 'coin_fee_rate': {'btc': 0.05}, 'cashout_min_net_pct': 0.05, 'cashout_min_net_pct_late': 0.02, 'cashout_slippage': 0.01, 'lean_fav_min_pct': 60, 'lean_cheap_ask_max': 0.16, 'lean_opp_block_pct': 90, 'longshot_ask_min': 0.05, 'longshot_ask_max': 0.16, 'longshot_prob_min': 0.8, 'longshot_edge_min': 0.08, 'paper_bank_usd': 95, 'paper_epoch': 6, 'longshot_only': True, 'hold_to_settlement': True, 'paper_order_latency_s': 1.2, 'paper_depth_haircut': 0.3, 'longshot_opp_max': 0.9, 'longshot_shrink_min': 0.45, 'longshot_shrink_btc_min': 0.52, 'longshot_shrink_edge_min': 0.08, 'dirt_ask_min': 0.05, 'dirt_ask_max': 0.16, 'dirt_prob_min': 0.8, 'dirt_opp_max': 0.92, 'nov28_ask_max': 0.16, 'nov28_prob_min': 0.8, 'nov28_edge_min': 0.2, 'dirt_tau_min': 35, 'dirt_tau_max': 90, 'osc_score_min': 0, 'judgment_enabled': True, 'judgment_test_mult': 0.5, 'nov28_mode_enabled': True, 'seven_mid_enabled': True, 'seven_fav_enabled': False, 'seven_fav_early_enabled': False}  # AUDIT Dec14 12:41 fallback defaults mirror righteous dirt gates; torn config must never widen ask/prob
 def load_cfg():
  # AUDIT Dec14 12:41: retry torn reads, log failure, keep last-good righteous CFG (never silent widen)
  for _i in range(20):
-  try:CFG.update(json.load(open(os.path.join(HERE,"config.json"))));return CFG
+  try:
+   CFG.update(json.load(open(os.path.join(HERE,"config.json"))))
+   # live_enabled is the mode switch; paper mirrors it. Live ships ENABLED.
+   if CFG.get("live_enabled"):CFG["paper"]=False
+   elif CFG.get("paper"):CFG["live_enabled"]=False
+   else:CFG["live_enabled"]=True;CFG["paper"]=False
+   return CFG
   except Exception as e:
    if _i==19:log(f"load_cfg FAILED keeping last-good righteous CFG: {e}")
    time.sleep(0.05)
@@ -772,23 +782,14 @@ threading.Thread(target=_announce_worker,daemon=True).start()
 def announce(text):
  ANN_Q.put(str(text)[:180])
 def bank_reporting(paper_equity=None):
- # the operator Dec16 18:14: if Seven wins the resting limit, primary bank/reporting
- # switches to the LIVE wallet bank; paper continues as shadow only. The
- # resting-limit state file is the switch record (continuation_live flips
- # there on the settled win); before that primary stays paper.
- st={}
- try:st=json.load(open(os.path.join(HERE,"resting_limit_state.json"),encoding="utf-8-sig"))
- except Exception:st={}
- primary=st.get("primary_bank") if st.get("primary_bank") in ("live","paper") else ("live" if st.get("continuation_live") else "paper")
- live_bank=st.get("live_bank")
- if live_bank is None:live_bank=_WALLET_CACHE.get("val") if _WALLET_CACHE.get("val") is not None else STATUS.get("wallet")
+ # Live is enabled by default: primary bank is the live wallet bank unless
+ # paper mode is selected (live_enabled=false + paper=true in config).
+ primary="paper" if CFG.get("paper") else "live"
+ live_bank=_WALLET_CACHE.get("val") if _WALLET_CACHE.get("val") is not None else STATUS.get("wallet")
  if paper_equity is None:paper_equity=(STATUS.get("paper_stats") or {}).get("equity")
  primary_equity=live_bank if (primary=="live" and live_bank is not None) else paper_equity
- return {"primary_bank":primary,"reporting_bank":primary,"paper_shadow":primary=="live",
-  "continuation_live":bool(st.get("continuation_live")),"cap_removed":bool(st.get("cap_removed")),
-  "live_bank":live_bank,"live_bank_ts":st.get("live_bank_ts"),
-  "primary_bank_switch_ts":st.get("primary_bank_switch_ts"),
-  "live_wins":int(st.get("live_wins") or 0),"live_losses":int(st.get("live_losses") or 0),
+ return {"primary_bank":primary,"reporting_bank":primary,"paper_shadow":False,
+  "live_bank":live_bank,"live_bank_ts":_WALLET_CACHE.get("ts") or None,
   "paper_equity":paper_equity,"primary_equity":primary_equity}
 def check_announce_test():
  p=os.path.join(HERE,"announce_test.txt")
@@ -1651,7 +1652,7 @@ def run_window(ts,live=True,only=None):
    _osc_side=None if _osc2 is None else (_osc2 if side=="Up" else -_osc2)
    _shape=(feat.get("tickwise_bar_path") or {}).get("shape")
    _sh=((feat.get("bar_intuition") or {}).get("shape_stats") or {}).get(_shape,{}).get("fav_held_shrunk")
-   _judge=judge_candidate(coin,side,prob,ask,_opp,tau=_tau,osc_score=_osc_side,bar_path=feat.get("tickwise_bar_path"),bar_vel=bar_vel_60(ts,coin,side),shape_hold=_sh,pcons=pcons_side(_pcons,side),fee_rate=(m.get("feeSchedule") or {}).get("rate"))  # AUDIT Dec16 19:41 main judge fee parity watcher/resting
+   _judge=judge_candidate(coin,side,prob,ask,_opp,tau=_tau,osc_score=_osc_side,bar_path=feat.get("tickwise_bar_path"),bar_vel=bar_vel_60(ts,coin,side),shape_hold=_sh,pcons=pcons_side(_pcons,side),fee_rate=(m.get("feeSchedule") or {}).get("rate"))  # AUDIT Dec16 19:41 main judge fee parity watcher
    if CFG.get("judgment_enabled",True) and _judge["verdict"]=="PASS":
     log(f"{coin} JUDGMENT PASS {side} score={_judge['score']} prob={prob:.3f} ask={ask} tau={_tau:.0f} inv={_judge['invalidation']}");return None
    _tier=_judge.get("tier");limit=round(min(0.59 if _tier=="seven_mid" else (float(CFG.get("dirt_ask_max",0.16)) if _ls and not _tier else 0.92),ask+(0.01 if _tier in ("seven_fav","seven_fav_early") else 0.02)),2)  # AUDIT Dec14 01:41 dirt limit cap; tier band caps
@@ -2325,7 +2326,7 @@ def public_state():
    f.seek(0,2);sz=f.tell();f.seek(max(0,sz-12000));loglines=[_scrub(x) for x in f.read().decode(errors="ignore").strip().splitlines()[-60:]]
  except:pass
  load_cfg();_rep=bank_reporting((STATUS.get("paper_stats") or {}).get("equity"))
- return {"server_ms":int(time.time()*1000),"published":int(time.time()),"heartbeat":time.time(),"mode":"LIVE+PAPER_SHADOW" if _rep["primary_bank"]=="live" else ("PAPER" if CFG.get("paper") else "LIVE"),"paper":bool(CFG.get("paper")),**_rep,
+ return {"server_ms":int(time.time()*1000),"published":int(time.time()),"heartbeat":time.time(),"mode":"PAPER" if CFG.get("paper") else "LIVE","paper":bool(CFG.get("paper")),**_rep,
   "window":STATUS.get("window"),"wallet":STATUS.get("wallet"),"stake":STATUS.get("stake"),
   "knights":STATUS.get("knights",{}),"agents":STATUS.get("agents",{}),"tickwise_bars":STATUS.get("tickwise_bars",{}),"positions":STATUS.get("positions",{}),"paper_stats":STATUS.get("paper_stats"),"last_bet_alert":STATUS.get("last_bet_alert"),"last_outcome_alert":STATUS.get("last_outcome_alert"),"nov28_mode":bool(CFG.get("nov28_mode_enabled",True)),"band_stats":(STATUS.get("paper_stats") or {}).get("band_stats",{}),"nov28_band_stats":(STATUS.get("paper_stats") or {}).get("nov28_band_stats",{}),"tag_stats":(STATUS.get("paper_stats") or {}).get("tag_stats",{}),
   "trades":trades[-30:],"log":loglines,"updated_ms":STATUS.get("updated_ms")}
@@ -2375,8 +2376,8 @@ def serve():
   def do_POST(self):
    if self.path=="/config":
     n=int(self.headers.get("Content-Length",0));d=json.loads(self.rfile.read(n) or b"{}")
-    cur=load_cfg();cur.update({k:d[k] for k in ("kill","paper","edge","stake_pct","max_window_stake_pct","voice","sound","coin_edge","prob_floor","max_same_side","paper_fee_rate","fee_rate","coin_fee_rate","cashout_min_net_pct","cashout_min_net_pct_late","cashout_slippage","lean_fav_min_pct","lean_cheap_ask_max","lean_opp_block_pct","longshot_only","longshot_ask_min","longshot_ask_max","longshot_prob_min","longshot_edge_min","paper_bank_usd","paper_epoch") if k in d})
-    _atomic_json(os.path.join(HERE,"config.json"),cur)  # AUDIT Dec14 12:41 atomic config write;STATUS["paper"]=bool(cur.get("paper"));STATUS["mode"]="PAPER" if STATUS["paper"] else "LIVE";save_status();log(f"config updated {cur}")
+    cur=load_cfg();cur.update({k:d[k] for k in ("kill","paper","live_enabled","live_stake_cap_usd","live_enabled","live_stake_cap_usd","edge","stake_pct","max_window_stake_pct","voice","sound","coin_edge","prob_floor","max_same_side","paper_fee_rate","fee_rate","coin_fee_rate","cashout_min_net_pct","cashout_min_net_pct_late","cashout_slippage","lean_fav_min_pct","lean_cheap_ask_max","lean_opp_block_pct","longshot_only","longshot_ask_min","longshot_ask_max","longshot_prob_min","longshot_edge_min","paper_bank_usd","paper_epoch") if k in d})
+    _atomic_json(os.path.join(HERE,"config.json"),cur)  # AUDIT Dec14 12:41 atomic config write;STATUS["paper"]=not bool(cur.get("live_enabled",not cur.get("paper",False)));STATUS["mode"]="PAPER" if STATUS["paper"] else "LIVE";save_status();log(f"config updated {cur}")
     self.send_response(200);self.send_header("Content-Type","application/json");self.end_headers();self.wfile.write(json.dumps(cur).encode())
    else:self.send_response(404);self.end_headers()
  os.chdir(HERE);ThreadingHTTPServer(("0.0.0.0",8765),H).serve_forever()
@@ -2398,11 +2399,8 @@ def load_executed():
   log(f"startup traded-window guard restored (single instance, not a duplicate launch) {dict((k,sorted(v)) for k,v in list(EXECUTED.items())[-3:])}")
  except Exception as e:log(f"load_executed err {e!r}")
 
-# --- Seven resting-limit the configured seed path (the operator Dec16 18:02 EST) ---
-# Separate from paper book + $1 FOK executor. One post-only 5-share dirt
-# limit, price <=.13/max $0.65, cancel tau<=35/invalidation. Live placement
-# requires config resting_limit_live_armed=true (build alone does not arm).
-def _resting_books(ts):
+# --- Window order books (shared by the bet hand scan) ---
+def _window_books(ts):
  toks={}
  for coin in COINS:
   tk=TW_TOKS.get((ts,coin)) or (PRED.get(coin) or {}).get("toks")
@@ -2413,56 +2411,10 @@ def _resting_books(ts):
   if r.status_code==429:return toks,{}
   books={b.get("asset_id"):b for b in r.json() if isinstance(b,dict)}
  return toks,books
-def _resting_side(book):
+def _book_side(book):
  asks=sorted(float(x["price"]) for x in (book or {}).get("asks",[]))
  bids=[float(x["price"]) for x in (book or {}).get("bids",[])]
  return (asks[0] if asks else None, round(asks[0]-max(bids),3) if asks and bids else None)
-def resting_scan_candidates(ts):
- tau=ts+300-synced_now();out=[]
- if not (float(CFG.get('resting_limit_tau_min',35))<=tau<=float(CFG.get('resting_limit_tau_max',180))):return out  # Dec16 23:51 tau35-180 evidence gate shapes outside 45-120
- toks,books=_resting_books(ts)
- for coin,tk in toks.items():
-  sides=[_resting_side(books.get(tk[i])) for i in (0,1)]
-  if not any(a is not None and 0.05<=a<=0.16 for a,_sp in sides):continue
-  fpn,fosc=fresh_quant(coin,ts);pc=nov28_pcons(coin,ts)
-  o=(fosc or {}).get("score_up");pr=PRED.get(coin) or {}
-  for i,side in enumerate(("Up","Down")):
-   ask,spread=sides[i];opp=sides[1-i][0]
-   if ask is None or not (0.05<=ask<=0.16):continue
-   fresh=None if fpn is None else round(fpn if side=="Up" else 1-fpn,3)
-   pcs=pcons_side(pc,side);gate=max([x for x in (fresh,pcs) if x is not None],default=None)
-   osc=None if o is None else (o if side=="Up" else -o)
-   _bp=bar_path_summary(ts,coin);_shape=(_bp or {}).get("shape")
-   _sh=(((pr.get("bar_intuition") or {}).get("shape_stats") or {}).get(_shape,{}) or {}).get("fav_held_shrunk")  # AUDIT Dec16 18:41 resting judge parity: main/watcher pass shape_hold (bar-intuition memory +/-1 score); resting omitted it, costing TAKE>=7 at the margin
-   judgment=judge_candidate(coin,side,gate,ask,opp_ask=opp,tau=tau,osc_score=osc,
-    bar_path=_bp,pred_age=(time.time()-pr.get("ts",0) if pr.get("window")==ts else None),
-    bar_vel=bar_vel_60(ts,coin,side),shape_hold=_sh,pcons=pcs,spread=spread,fee_rate=fee_rate_for(coin))
-   out.append({"coin":coin,"side":side,"token":str(tk[i]),"window":ts,"tau":round(tau,1),
-    "ask":ask,"opp":opp,"spread":spread,"osc":osc,"fresh_prob":fresh,
-    "pcons_side":pcs,"judgment":judgment,"bar_path":_bp})
- return out
-def resting_revalidate(order):
- ts=int(order["window"]);coin=order["coin"];side=order["side"]
- toks,books=_resting_books(ts);tk=toks.get(coin)
- if not tk:return False,"tokens_unavailable",{}
- i=0 if side=="Up" else 1;ask,spread=_resting_side(books.get(tk[i]));opp=_resting_side(books.get(tk[1-i]))[0]
- fpn,fosc=fresh_quant(coin,ts);pcs=pcons_side(nov28_pcons(coin,ts),side)
- fresh=None if fpn is None else round(fpn if side=="Up" else 1-fpn,3)
- gate=max([x for x in (fresh,pcs) if x is not None],default=None)
- freshd={"ask":ask,"opp":opp,"spread":spread,"fresh_prob":fresh,"pcons_side":pcs,"gate_prob":gate}
- if gate is None or gate<0.65:return False,f"gate_prob_collapsed:{gate}",freshd
- if fresh is not None and fresh<0.40:return False,f"fresh_collapsed:{fresh}",freshd
- if pcs is not None and pcs<0.40:return False,f"pcons_collapsed:{pcs}",freshd
- if opp is not None and opp>=0.96:return False,f"opp_fight:{opp}",freshd
- return True,"ok",freshd
-def resting_limit_worker():
- try:
-  import seven_resting_limit as _rl
-  _w=_rl.RestingLimit(lambda:(load_cfg(),CFG)[1],resting_scan_candidates,
-   resting_revalidate,poly_outcome,log,announce)
-  _w.run_forever(now_fn=synced_now)
- except Exception as e:log(f"RESTING-LIMIT worker fatal {e!r}")
-
 def main():
  try:
   import ctypes
@@ -2479,7 +2431,7 @@ def main():
    if _old.get(_k) not in (None,{},[]):STATUS[_k]=_old[_k]
   log(f"status restored wallet={STATUS.get('wallet')} agents={len(STATUS.get('agents',{}))}")
  except Exception as e:log(f"status restore err {e!r}")
- threading.Thread(target=serve,daemon=True).start();threading.Thread(target=serve_public,daemon=True).start();threading.Thread(target=watcher,daemon=True).start();threading.Thread(target=dirt_monitor_1s,daemon=True).start();threading.Thread(target=bar_sampler,daemon=True).start();threading.Thread(target=tickwise_bar_sampler,daemon=True).start();threading.Thread(target=resting_limit_worker,daemon=True).start();log("dashboard http://127.0.0.1:8765/ stream SSE 100ms public-readonly 127.0.0.1:8766")
+ threading.Thread(target=serve,daemon=True).start();threading.Thread(target=serve_public,daemon=True).start();threading.Thread(target=watcher,daemon=True).start();threading.Thread(target=dirt_monitor_1s,daemon=True).start();threading.Thread(target=bar_sampler,daemon=True).start();threading.Thread(target=tickwise_bar_sampler,daemon=True).start();log("dashboard http://127.0.0.1:8765/ stream SSE 100ms public-readonly 127.0.0.1:8766")
  os.makedirs(HERE,exist_ok=True);refresh_models()
  for c in COINS:
   try:PROFILE[c]=profile(c);log(f"profile {c} {PROFILE[c]['daily_history']}")
@@ -2493,7 +2445,7 @@ def main():
   now=synced_now();ts=int(now);ts-=ts%300;tau=ts+300-now
   check_announce_test()
   load_cfg()
-  load_cfg();_rep=bank_reporting((STATUS.get("paper_stats") or {}).get("equity"));_atomic_json(os.path.join(HERE,"heartbeat.json"),{"ts":now,"window":ts,"tau":tau,"models":MODELS,"mode":"LIVE+PAPER_SHADOW" if _rep["primary_bank"]=="live" else ("PAPER" if CFG.get("paper") else "LIVE"),"paper":bool(CFG.get("paper")),**_rep,"nov28_mode":bool(CFG.get("nov28_mode_enabled",True)),"nov28_better_rule":NOV28_BETTER_RULE,"knight_trust":KNIGHT_TRUST,"knight_mission":KNIGHT_MISSION,"knight_stats":(STATUS.get("paper_stats") or {}).get("knight_stats",{}),"paper_stats":STATUS.get("paper_stats"),"band_stats":(STATUS.get("paper_stats") or {}).get("band_stats",{}),"nov28_band_stats":(STATUS.get("paper_stats") or {}).get("nov28_band_stats",{}),"tag_stats":(STATUS.get("paper_stats") or {}).get("tag_stats",{}),"book_state":BOOK_STATE,"dirt_tradeable_coins":sorted(c for c,v in BOOK_STATE.items() if v.get("tradeable")) if float(CFG.get("dirt_tau_min",35))<=tau<=float(CFG.get("dirt_tau_max",90)) else []})
+  load_cfg();_rep=bank_reporting((STATUS.get("paper_stats") or {}).get("equity"));_atomic_json(os.path.join(HERE,"heartbeat.json"),{"ts":now,"window":ts,"tau":tau,"models":MODELS,"mode":"PAPER" if CFG.get("paper") else "LIVE","paper":bool(CFG.get("paper")),**_rep,"nov28_mode":bool(CFG.get("nov28_mode_enabled",True)),"nov28_better_rule":NOV28_BETTER_RULE,"knight_trust":KNIGHT_TRUST,"knight_mission":KNIGHT_MISSION,"knight_stats":(STATUS.get("paper_stats") or {}).get("knight_stats",{}),"paper_stats":STATUS.get("paper_stats"),"band_stats":(STATUS.get("paper_stats") or {}).get("band_stats",{}),"nov28_band_stats":(STATUS.get("paper_stats") or {}).get("nov28_band_stats",{}),"tag_stats":(STATUS.get("paper_stats") or {}).get("tag_stats",{}),"book_state":BOOK_STATE,"dirt_tradeable_coins":sorted(c for c,v in BOOK_STATE.items() if v.get("tradeable")) if float(CFG.get("dirt_tau_min",35))<=tau<=float(CFG.get("dirt_tau_max",90)) else []})
   # AUDIT Dec16 14:41 hourly refresh must never eat a dirt mark: refresh_models
   # (timeout=20) + sync_clock (timeout=5) ran inline in the main loop BEFORE the
   # mark check, at whatever tau the hour landed on; a slow refresh at tau35-90

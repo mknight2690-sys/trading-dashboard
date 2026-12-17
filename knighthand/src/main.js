@@ -121,7 +121,7 @@ function connectPolyWs(){
 setInterval(connectPolyWs,3000);
 try{let watchTimer=null;
   fs.watch(TRADER,(ev,name)=>{
-    if(!/bill_|resting_|agent\.log|knighthand_/.test(name||''))return;
+    if(!/bill_|agent\.log|knighthand_|config\.json/.test(name||''))return;
     if(watchTimer)return;
     watchTimer=setTimeout(()=>{watchTimer=null;push();},30);
   });}catch(e){}
@@ -129,10 +129,9 @@ try{let watchTimer=null;
 function snapshot() {
   const hb = readJson('bill_heartbeat.json'), watch = readJson('bill_watch.json'),
     cand = readJson('bill_candidates.json'), learn = readJson('bill_learning.json'),
-    cfg = readJson('config.json') || {}, rest = readJson('resting_limit_state.json') || {},
+    cfg = readJson('config.json') || {},
     pause = readJson('knighthand_pause.json') || {}, owner = readJson('knighthand_owner.json') || {};
   const alerts = tailJsonl('bill_alerts.jsonl', 320);
-  const restingAlerts = tailJsonl('resting_limit_alerts.jsonl', 140);
   const st = readJson('bill_paper_state.json');
   const hbEff = hb || (st && { ts: null, bank: st.bank ?? st.equity, cash: st.cash,
     wins: st.wins, losses: st.losses, open: Object.keys(st.open || {}).length, scans: null });
@@ -140,20 +139,14 @@ function snapshot() {
   return { now: Date.now() / 1000, host: os.hostname(), traderDir: TRADER, hb: hbEff, watch, cand,
     learn: learn && { probation: learn.probation, disabled_tiers: learn.disabled_tiers,
       adjustments: learn.adjustments, stats: learn.stats, updated_ts: learn.updated_ts },
-    cfg: { paper: cfg.paper, paper_bank_usd: cfg.paper_bank_usd, voice: cfg.voice, sound: cfg.sound, stake_pct: cfg.stake_pct,
-      resting_enabled: cfg.resting_limit_enabled, resting_armed: cfg.resting_limit_live_armed,
-      resting_shares: cfg.resting_limit_shares, resting_price_cap: cfg.resting_limit_price_cap,
-      resting_max_cost: cfg.resting_limit_max_cost,
-      live_stake_pct: cfg.resting_limit_stake_pct, live_stake_floor: cfg.resting_limit_stake_floor,
-      live_stake_cap: cfg.resting_limit_stake_cap },
-    resting: rest, paused: !!pause.paused, owner,
-    feed: alerts.slice(-60).reverse(),
-    /* Live book: resting-limit events + any non-paper trader alerts. When
-       primary_bank flips to live, live_bank in resting state becomes the
-       bank source - no app change needed. */
-    liveFeed: [...restingAlerts,
-      ...alerts.filter(a => a.paper === false && a.path !== 'seven_resting_limit')]
-      .sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 60),
+    cfg: { paper: cfg.paper, live_enabled: cfg.live_enabled !== false && cfg.paper !== true,
+      paper_bank_usd: cfg.paper_bank_usd, voice: cfg.voice, sound: cfg.sound,
+      stake_pct: cfg.stake_pct, live_stake_cap: cfg.live_stake_cap_usd },
+    paused: !!pause.paused, owner,
+    /* Paper tab = paper book only; Live tab = live book only. Alerts carry
+       an explicit paper flag from the trader. */
+    feed: alerts.filter(a => a.paper !== false).slice(-60).reverse(),
+    liveFeed: alerts.filter(a => a.paper === false).slice(-60).reverse(),
     bankSeries: settled.slice(-120).map(a => ({ ts: a.ts, bank: a.bank, won: a.won, coin: a.coin })),
     autostart: app.getLoginItemSettings().openAtLogin,
     bars: barsCache, codeStream: codeStream(),
@@ -166,7 +159,7 @@ function trayMenu() {
   return Menu.buildFromTemplate([
     { label: `♟ KnightHand — Bank ${bank}`, enabled: false },
     { label: `W${hb.wins ?? '—'} / L${hb.losses ?? '—'} · ${hb.open ?? 0} open · ${s.paused ? 'PAUSED' : 'TRADING'}`, enabled: false },
-    { label: `Resting limit: ${s.resting && s.resting.orders_attempted ? 'attempted' : (s.cfg && s.cfg.resting_armed ? 'armed, waiting' : 'disarmed')}`, enabled: false },
+    { label: `Mode: ${s.cfg && s.cfg.live_enabled ? (s.watch && s.watch.live_blocked ? 'LIVE BLOCKED (no credentials)' : 'LIVE ENABLED') : 'PAPER'}`, enabled: false },
     { type: 'separator' },
     { label: 'Open KnightHand', click: () => { win && (win.show(), win.focus()); } },
     { label: s.paused ? '▶ Resume trading' : '⏸ Pause new fills', click: () => setPaused(!s.paused) },
@@ -187,7 +180,7 @@ function push() {
   if (tray) { const hb = last.hb || {};
     /* Rebuilding the tray menu q500ms made it unclickable; only on change. */
     const key=[hb.bank,hb.wins,hb.losses,hb.open,last.paused,
-      last.resting&&last.resting.orders_attempted].join('/');
+      last.cfg&&last.cfg.live_enabled,last.watch&&last.watch.live_blocked].join('/');
     if(key!==_trayKey){_trayKey=key;
       tray.setToolTip(`KnightHand — Bank $${Number(hb.bank || 0).toFixed(2)} · W${hb.wins ?? 0}/L${hb.losses ?? 0} · ${hb.open ?? 0} open${last.paused ? ' · PAUSED' : ''}`);
       tray.setContextMenu(trayMenu()); } }
@@ -214,7 +207,7 @@ function createWindow() {
         fs.writeFileSync(path.join(dir,`audit_${t}_${sub}.png`),img.toPNG());
         audit[t+'-'+sub]=await win.webContents.executeJavaScript(`(()=>{const g=id=>{const e=document.getElementById(id);return e?e.innerText.slice(0,400):null};
           return {bank:g('bank'),wl:g('wl'),tau:g('tau'),hb:g('hbAge'),latency:g('latencyBadge'),
-          feed:(g('feed')||'').slice(0,300),open:g('openList'),resting:g('resting'),
+          feed:(g('feed')||'').slice(0,300),open:g('openList'),
           liveBank:g('live-bank'),liveStrip:g('liveStrip'),streamTail:(g('codeStream')||'').slice(-300)};})()`);
       }
       await win.webContents.executeJavaScript(
@@ -258,3 +251,11 @@ ipcMain.handle('autostart', (e, on) => {
     args: [path.join(__dirname, '..')] }); push(); return true;
 });
 ipcMain.handle('openFolder', () => shell.openPath(TRADER));
+/* Mode select: writes the same config keys the trader reads. Live is the
+   shipped default; selecting Paper sets live_enabled=false + paper=true. */
+ipcMain.handle('mode', (e, live) => {
+  const p = path.join(TRADER, 'config.json'); const cfg = readJson('config.json') || {};
+  cfg.live_enabled = !!live; cfg.paper = !live;
+  fs.writeFileSync(p + '.tmp', JSON.stringify(cfg, null, 1)); fs.renameSync(p + '.tmp', p);
+  push(); return true;
+});
