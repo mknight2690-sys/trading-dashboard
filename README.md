@@ -26,6 +26,7 @@ code**. Bishop lives only in `bishop-trader/` as its own component.
 Installers are built by GitHub Actions and published to the rolling
 [`knighthand-latest` release](https://github.com/mknight2690-sys/trading-dashboard/releases/tag/knighthand-latest):
 
+- **Live mirror (mobile-friendly, read-only):** https://mknight2690-sys.github.io/trading-dashboard/live/ — live bank/W-L/open/fills, Tickwise bars, learning; sanitized state publishes every ~15s to the `live-data` branch.
 - **Download page:** https://mknight2690-sys.github.io/trading-dashboard/download/
 - Windows: `KnightHand-Windows-x64.exe` · macOS: `KnightHand-macOS-arm64.dmg` (Apple Silicon) / `KnightHand-macOS-x64.dmg` (Intel)
 
