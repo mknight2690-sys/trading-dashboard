@@ -1,0 +1,3 @@
+requests>=2.31
+polymarket-client>=0.20
+py-clob-client-v2>=1.2
