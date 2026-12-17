@@ -6,18 +6,32 @@
 <meta name="theme-color" content="#071126">
 <style>
 *{box-sizing:border-box;margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{overflow-x:hidden;max-width:100vw}
 body{background:radial-gradient(1000px 600px at 85% -10%,#1d4480 0,transparent 60%),radial-gradient(800px 500px at -10% 110%,#3a2a05 0,transparent 55%),linear-gradient(160deg,#0a1c3a,#040b1c 70%) fixed,#040b1c;color:#e8eefc;min-height:100vh;padding-bottom:28px}
 body::before{content:"";position:fixed;inset:0;background:linear-gradient(#d4af3708 1px,transparent 1px),linear-gradient(90deg,#d4af3708 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap;border-bottom:1px solid #d4af3755;background:linear-gradient(90deg,#0a1c3ae6,#071126e6);backdrop-filter:blur(14px)}
 header svg{width:42px;height:42px;flex:none;filter:drop-shadow(0 0 10px #d4af3788)}
 h1{font-size:24px;letter-spacing:3px;background:linear-gradient(180deg,#fff3c4,#f0cd5a 45%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px #d4af3755)}
-.sub{color:#9db4dd;font-size:10px;letter-spacing:2px;text-transform:uppercase}
+.sub{color:#9db4dd;font-size:10px;letter-spacing:2px;text-transform:uppercase;max-width:62vw}
 .badges{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .badge{padding:5px 10px;border-radius:999px;border:1px solid #d4af3788;font-size:11px;font-weight:700;letter-spacing:1px;white-space:nowrap}
 .badge.live{color:#071126;background:linear-gradient(180deg,#f0cd5a,#d4af37)}
 .badge.ok{color:#4ade80;border-color:#4ade8088}
 .badge.stale{color:#fff;background:#b91c1c;border-color:#f87171}
-main{max-width:1100px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:14px;position:relative}
+main{max-width:1400px;margin:0 auto;padding:14px;display:grid;grid-template-columns:1fr;gap:14px;position:relative;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media(min-width:1024px){main{grid-template-columns:340px 1fr 360px}}
+.tabs{display:flex;gap:8px;padding:10px 14px 0;max-width:1400px;margin:0 auto;position:relative}
+.tab,.subtab{padding:9px 18px;border-radius:12px 12px 0 0;background:#0a1c3a;color:#9db4dd;border:1px solid #2b4a85;border-bottom:none;font-weight:800;letter-spacing:1px;font-size:13px}
+.tab.on,.subtab.on{background:linear-gradient(180deg,#f0cd5a,#d4af37);color:#071126}
+.subtabs{display:flex;gap:6px;padding:8px 14px 0;max-width:1400px;margin:0 auto;position:relative}
+.subtab{padding:6px 16px;font-size:13px}
+.livestrip{margin:10px auto 0;padding:10px 16px;border-radius:12px;border:1px solid #d4af37;background:linear-gradient(90deg,#3a2a05cc,#0d2148cc);display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13.5px;max-width:1372px;width:calc(100% - 28px);position:relative}
+.livestrip b{color:#f0cd5a;letter-spacing:1px}
+.streamdot{color:#4ade80}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#bankChart{width:100%;height:110px;display:block;margin-top:8px}
+.tau{font-size:34px;font-weight:800;color:#f0cd5a}
 .card{background:linear-gradient(160deg,#10295bee,#081632f2);border:1px solid #d4af3733;border-radius:16px;padding:14px;box-shadow:0 18px 44px #000b,inset 0 1px 0 #ffffff14}
 .card h2{font-size:12px;letter-spacing:3px;color:#f0cd5a;text-transform:uppercase;margin-bottom:10px;border-bottom:1px solid #d4af3733;padding-bottom:7px}
 .bank{font-size:54px;font-weight:800;line-height:1;background:linear-gradient(180deg,#fff,#cfe0ff);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
@@ -64,28 +78,48 @@ footer a{color:#f0cd5a}
 </style></head><body>
 <header>
 <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 54 10v22c0 15-9.5 24.5-22 29C19.5 56.5 10 47 10 32V10Z" fill="#0a1c3a" stroke="#d4af37" stroke-width="3"/><path d="M32 12v34M20 24h24M24 24v10c0 5 3.5 8 8 8s8-3 8-8V24" stroke="#f0cd5a" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
-<div><h1>KNIGHTHAND</h1><div class="sub">Bill Knight · Polymarket Live Mirror</div></div>
+<div><h1>KNIGHTHAND</h1><div class="sub">Bill &amp; Ted · Polymarket 5-Minute Trader · Tag-In Ready</div></div>
 <div class="badges"><span class="badge live">LIVE</span><span class="badge ok" id="fresh">CONNECTING</span></div>
 </header>
+<nav class="tabs"><span class="tab on">◆ POLYMARKET</span><span class="tab">◆ HYPERLIQUID</span></nav>
+<nav class="subtabs"><span class="subtab">Paper</span><span class="subtab on">Live</span></nav>
+<div class="livestrip"><span class="streamdot">●</span><b>LIVE BANK ACTIVE</b><span>Primary bank is LIVE — paper shut down, frozen final. Stake max($1, 5%) cap $1000, scale past cap +25% steps.</span></div>
 <main>
+<div class="col">
 <section class="card">
-<h2>Live Bank</h2>
+<h2>⚔ LIVE Bank — Settled Equity</h2>
 <div class="bank"><small>$</small><span id="bank">—</span></div>
 <div class="delta" id="delta">Loading live book…</div>
-<div class="grid4">
-<div class="stat"><b id="cash">—</b><span>Cash</span></div>
+<canvas id="bankChart"></canvas>
+<div class="grid2">
 <div class="stat"><b id="wl">—</b><span>Wins / Losses</span></div>
-<div class="stat"><b id="openN">—</b><span>Open</span></div>
 <div class="stat"><b id="winRate">—</b><span>Win Rate</span></div>
+<div class="stat"><b id="cash">—</b><span>Cash</span></div>
+<div class="stat"><b id="openN">—</b><span>Open Bets</span></div>
+<div class="stat"><b id="fills">—</b><span>Fills (live)</span></div>
+<div class="stat"><b id="scans">—</b><span>Scans</span></div>
 </div>
 </section>
-<section class="card"><h2>Open Positions</h2><div id="openList"><div class="mut">Loading…</div></div></section>
-<section class="card"><h2>Markets · Tickwise Bars</h2><div class="coins" id="coins"></div></section>
-<section class="card"><h2>Fills &amp; Settlements</h2><div class="feed" id="feed"><div class="mut">Loading…</div></div></section>
-<section class="card"><h2>Learning Loop</h2><div id="learning"><div class="mut">Loading…</div></div></section>
+<section class="card"><h2>🕐 Window</h2>
+<div style="display:flex;align-items:baseline;gap:12px"><div class="tau" id="tau">—</div><div class="sub">seconds left</div></div>
+<div class="kv"><span>Heartbeat</span><b id="hbAge">—</b></div>
+<div class="kv"><span>Mode</span><b>LIVE · automation+learning</b></div>
+<div class="kv"><span>Stake</span><b>max($1, 5%) cap $1000</b></div>
+<div class="kv"><span>Mirror</span><b>read-only · no controls</b></div>
+</section>
+</div>
+<div class="col">
+<section class="card"><h2>📊 Tickwise Bars — Live Streaming <span class="streamdot">●</span></h2><div class="coins" id="coins"></div></section>
+<section class="card"><h2>🏆 Fills &amp; Settlements</h2><div class="feed" id="feed"><div class="mut">Loading…</div></div></section>
+</div>
+<div class="col">
+<section class="card"><h2>🎯 Open Positions</h2><div id="openList"><div class="mut">Loading…</div></div></section>
+<section class="card"><h2>◆ Live Book</h2><div id="liveBook"><div class="mut">Loading…</div></div></section>
+<section class="card"><h2>🧠 Learning Loop</h2><div id="learning"><div class="mut">Loading…</div></div></section>
+</div>
 </main>
 <footer>
-Read-only public mirror of the KnightHand desktop app — no controls, nothing here can trade.
+Read-only public mirror of the KnightHand app Live tab — no controls, nothing here can trade.
 Bars stream from Polymarket public books (same source as Tickwise); bank/feed publish from the trader every ~15s.
 <a href="../download/">Download KnightHand</a> · <a href="https://github.com/mknight2690-sys/trading-dashboard">GitHub</a><br>
 Nothing here guarantees profit. 5-minute binary markets can lose the full stake.
@@ -158,6 +192,11 @@ function renderState(){
  $('cash').textContent=money(S.cash);
  $('wl').textContent=S.wins+'W / '+S.losses+'L';
  $('openN').textContent=(S.open||[]).length;
+ $('fills').textContent=S.fills??'—';
+ $('scans').textContent=S.scans??'—';
+ $('hbAge').textContent=S.heartbeat_ts?Math.max(0,Math.round(Date.now()/1000-S.heartbeat_ts))+'s ago':'—';
+ $('liveBook').innerHTML=`<div class="kv"><span>Cash</span><b>${money(S.cash)}</b></div><div class="kv"><span>Open cost</span><b>${money((S.open||[]).reduce((a,o)=>a+(o.stake||0),0))}</b></div><div class="kv"><span>Orders blocked</span><b>${S.blocked?'YES — verifying venue':'No'}</b></div>`;
+ drawBank();
  const n=S.wins+S.losses;$('winRate').textContent=n?Math.round(S.wins/n*100)+'%':'—';
  $('openList').innerHTML=(S.open&&S.open.length)?S.open.map(o=>
   `<div class="open-pos"><span><b>${o.coin.toUpperCase()} ${o.side}</b> <span class="mut">@ ${Number(o.ask).toFixed(2)} · ${o.tier||''}</span></span><b>${money(o.stake)}</b></div>`).join('')
@@ -182,6 +221,23 @@ function renderState(){
    if(i.end)b.end=i.end;});
  renderBars();freshBadge();
 }
+function drawBank(){
+ const c=$('bankChart');if(!c||!S)return;const dpr=devicePixelRatio||1;
+ const W=c.clientWidth,H=110;if(!W)return;c.width=W*dpr;c.height=H*dpr;
+ const x=c.getContext('2d');x.scale(dpr,dpr);
+ const pts=(S.feed||[]).filter(e=>e.kind==='settled'&&e.bank!=null).slice().reverse().map(e=>({bank:e.bank,won:e.won}));
+ pts.push({bank:S.bank,won:null});
+ if(pts.length<2){x.fillStyle='#9db4dd';x.font='13px Segoe UI';x.fillText('bank history building…',10,24);return;}
+ const base=S.startBank||17.321827,vals=pts.map(p=>p.bank);
+ const mn=Math.min(...vals,base),mx=Math.max(...vals,base),pad=(mx-mn)*.15||1;
+ const X=i=>i/(pts.length-1)*(W-8)+4,Y=v=>H-6-((v-mn+pad)/(mx-mn+2*pad))*(H-16);
+ x.strokeStyle='#d4af3755';x.setLineDash([4,4]);x.beginPath();x.moveTo(0,Y(base));x.lineTo(W,Y(base));x.stroke();x.setLineDash([]);
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f0cd5a');g.addColorStop(1,'#d4af3700');
+ x.beginPath();pts.forEach((p,i)=>i?x.lineTo(X(i),Y(p.bank)):x.moveTo(X(i),Y(p.bank)));
+ x.strokeStyle='#f0cd5a';x.lineWidth=2.5;x.stroke();
+ x.lineTo(X(pts.length-1),H);x.lineTo(X(0),H);x.closePath();x.fillStyle=g;x.globalAlpha=.25;x.fill();x.globalAlpha=1;
+ pts.forEach((p,i)=>{if(p.won==null)return;x.fillStyle=p.won?'#4ade80':'#f87171';x.beginPath();x.arc(X(i),Y(p.bank),2.4,0,7);x.fill();});
+}
 function freshBadge(){
  const el=$('fresh');if(!S){el.textContent='CONNECTING';return;}
  const age=Date.now()/1000-S.ts;
@@ -198,6 +254,6 @@ async function pollState(){
 buildCoins();pollState();pollGamma();
 setInterval(pollState,10000);
 setInterval(pollGamma,2000);
-setInterval(()=>{renderBars();freshBadge();
+setInterval(()=>{renderBars();freshBadge();const t=$('tau');if(t)t.textContent=Math.max(0,Math.floor((Math.floor(Date.now()/1000/300)*300+300)-Date.now()/1000));
  if(Math.floor(Date.now()/1000/300)*300!==gammaWin)pollGamma();},250);
 </script></body></html>
