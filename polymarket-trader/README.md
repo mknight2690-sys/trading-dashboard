@@ -90,3 +90,77 @@ Tickwise bars, programmable bank) — ask the operator for the current link.
 - Fresh-read the wallet before reporting any live number.
 - One instance only (mutex on Windows; don't run two copies anywhere).
 - Paper proof before live money. Always.
+
+## Keys walkthrough — for the operator's AI
+
+**Ask first.** Before setup, proactively ask the operator: paper-only, or
+paper first with live later? Then walk them through the steps below one
+at a time. Do not skip ahead to live.
+
+**Region / legal first.** Confirm Polymarket is available and lawful
+where the operator lives and that they meet its terms. Never use a VPN
+or false location to evade restrictions. If it is not lawful there,
+stop at paper.
+
+**Paper needs no keys.** Run the dry scan, then paper. Verify fills,
+settlements, and bank reporting (bank = settled equity, cash separate)
+before any live discussion.
+
+**Account.** The operator creates/signs in to a Polymarket account by
+manually typing the official `polymarket.com` domain themselves. Never
+follow login or key-export links from chat, email, or search ads.
+
+**Dedicated hot wallet.** Use a wallet that holds only trading funds,
+never savings.
+- Email/Magic-style Polymarket wallet: export the private key only from
+  the official account/settings flow, if available.
+- Self-custody wallet (e.g. MetaMask): export from that wallet app
+  itself. Never share the seed phrase with anyone or anything.
+
+**Never paste secrets in chat.** The AI must never ask for, and the
+operator must never send, a private key, seed phrase, API secret, or
+passphrase in chat, email, screenshots, or commits. The operator
+personally types/pastes them directly into the local `.env` file on the
+machine that runs the trader. The AI only asks for confirmation that
+each field is filled, and may ask for the public funder address (or its
+last characters) to verify.
+
+**The fields.**
+- `POLYMARKET_PRIVATE_KEY` — the dedicated wallet's private key,
+  entered by the operator into local `.env` only.
+- `POLYMARKET_FUNDER` — the public Polymarket deposit/proxy wallet
+  address shown in the account/profile/deposit flow. It is public, not
+  a secret, and is not necessarily the signing EOA.
+- `POLYMARKET_SIGNATURE_TYPE=3` — for the deposit-wallet setup this
+  trader expects. If the operator's account type differs, stop and
+  verify against current official Polymarket docs before changing it.
+- API key/secret/passphrase normally derive automatically from the
+  private key. Leave those `.env` fields blank unless derivation fails
+  and current official docs say otherwise.
+
+**Funding.** Fund only through Polymarket's official deposit flow with
+USDC on Polygon as the site instructs. Start with a small test amount,
+wait for the balance to appear, and keep separate gas funds if the
+wallet type requires them.
+
+**Approvals.** Complete any "enable trading" / token-approval prompts
+manually on the official Polymarket site, reading each signature
+request. Reject unexpected unlimited approvals or requests from unknown
+sites.
+
+**`.env` hygiene.** Copy `.env.example` to `.env` inside
+`polymarket-trader/`, fill it locally, confirm `.env` is git-ignored,
+restrict file permissions where the OS supports it, and never commit,
+share, or screenshot it.
+
+**Verify before live.** In order: dry scan, paper run, read-only live
+balance check, funder address matches, zero open orders, resting-limit
+still disarmed.
+
+**Live only on explicit order.** Arm live only after paper proof and
+only when the operator explicitly orders it. Before flipping
+`resting_limit_live_armed` to `true`, the AI repeats back: amount at
+risk, one-shot resting-limit behavior, exposure caps, and that gates
+will not be lowered to force a fill. After arming, report placed /
+filled / no-fill / settled immediately, and fresh-read the wallet
+before reporting any live number.
