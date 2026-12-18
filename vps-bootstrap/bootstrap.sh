@@ -16,10 +16,10 @@
 # Idempotent: safe to paste again.
 set -euo pipefail
 
-BOOTSTRAP_VERSION='2026-12-18-allterms-rung1-v2'
+BOOTSTRAP_VERSION='2026-12-18-allterms-rung1-v3'
 PUBKEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE9YKvPt5mJIfLt2WqSa7bN29clddKNhvq57SX7SpcNv hatch'
 BUNDLE_URL='https://raw.githubusercontent.com/mknight2690-sys/trading-dashboard/main/vps-bootstrap/vps-knighthand.tar.gz'
-BUNDLE_SHA256='2c2b76cf6b2a95776ac1a4d68bfa0370666dcefe40158c2dbd111d1700009be5'
+BUNDLE_SHA256='c5c5e9ae5b251e28e8510e288f9282795d4e56474bfe557b0aba133de6f1c9b4'
 DRY_RUN="${KH_BOOTSTRAP_DRY_RUN:-0}"
 DEST="${KH_BOOTSTRAP_DEST:-$HOME/vps-knighthand-bundle}"
 LOG_FILE="${KH_BOOTSTRAP_LOG:-$HOME/knighthand-bootstrap.log}"
