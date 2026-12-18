@@ -81,6 +81,21 @@
     into a writable folder and launches it for you.</p>
   </section>
 
+  <section>
+    <h2>All-terms update</h2>
+    <p>The bundled trader now runs the <strong>all-terms gate</strong>:
+    auto candidates fill only if <code>osc &gt;= 0.05</code>, the bar shape
+    is not <code>flippy</code>, <code>edge &lt; 0</code>
+    (<code>gate_prob &lt; ask</code>), and the coin is not BTC. Manual
+    approvals bypass the gate; missing fields fail open. Skipped
+    candidates log to <code>osc_shadow.jsonl</code> and every candidate
+    shadow-books to <code>candidate_shadow.jsonl</code> for paper testing
+    in conjunction (shadow books never place orders). This was the best
+    all-terms setup from a 1,559,727-combo search over 428 joined settled
+    trades (backtested ~112 fills/day); forward proof is in progress and
+    it is not a guarantee of profit.</p>
+  </section>
+
   <section class="risk">
     <h2>Real-money risk — live is enabled by default</h2>
     <ul>

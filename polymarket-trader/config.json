@@ -91,6 +91,29 @@
   "per_coin_cap_pct": 0.1,
   "per_coin_window_cap_pct": 0.05,
   "cooldown_s": 30,
-  "opposite_side_same_coin_window_banned": true
+  "opposite_side_same_coin_window_banned": true,
+  "all_terms_gate": {
+   "enforced_in_code": true,
+   "osc_min": 0.05,
+   "exclude_bar_shape": "flippy",
+   "edge_max_exclusive": 0,
+   "edge_definition": "gate_prob - ask",
+   "exclude_coins": [
+    "btc"
+   ],
+   "manual_approvals_bypass": true,
+   "missing_fields_fail_open": true,
+   "skip_log": "osc_shadow.jsonl",
+   "shadow_log": "candidate_shadow.jsonl",
+   "note": "Dec18 best all-terms setup, 1,559,727-combo search over 428 joined settled trades, backtested ~112 fills/day; forward proof in progress, not a guarantee. Editing these values does not change the code-enforced gate."
+  },
+  "score_fence_max_exclusive": 7,
+  "bill_bar_mid_tau": [
+   110,
+   180
+  ],
+  "never_disable_tiers": [
+   "bill_bar_fav_early"
+  ]
  }
 }

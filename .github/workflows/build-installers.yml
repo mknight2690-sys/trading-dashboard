@@ -80,6 +80,8 @@ jobs:
           - Requires Python 3 on PATH (the app launches the bundled trader and installs its Python deps on first run).
           - Installers are **unsigned**: Windows SmartScreen -> "More info" -> "Run anyway". macOS: right-click the app -> Open (Gatekeeper), or `xattr -dr com.apple.quarantine /Applications/KnightHand.app`.
           - Linux AppImage: `chmod +x KnightHand-Linux-x64.AppImage && ./KnightHand-Linux-x64.AppImage` (needs FUSE; without it use `./KnightHand-Linux-x64.AppImage --appimage-extract-and-run`). Debian/Ubuntu: `sudo apt install ./KnightHand-Linux-x64.deb`.
+          - All-terms update: auto fills only if osc >= 0.05, bar shape is not flippy, edge < 0 (gate_prob < ask), and coin is not BTC. Manual approvals bypass; missing fields fail open; skips/shadow books log to osc_shadow.jsonl / candidate_shadow.jsonl (shadow never orders). Best all-terms setup from a 1,559,727-combo search over 428 joined settled trades (backtested ~112 fills/day); forward proof in progress, not a guarantee.
+          - Fresh installs are viewer-only: no trader auto-spawn, voice/sound off; trading is explicit opt-in (KNIGHTHAND_TRADER=1 or "trader_autostart": true; KNIGHTHAND_NO_TRADER=1 hard-disables).
           - Nothing here guarantees profit. 5-minute binary markets can lose the full stake.
 
           Download page: https://mknight2690-sys.github.io/trading-dashboard/download/

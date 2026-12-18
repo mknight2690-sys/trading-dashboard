@@ -39,6 +39,15 @@ per-tier/score-band/ask-band/bar-shape/coin stats in bill_learning.json;
 hourly evidence-only review ranks best shapes first (caps bind, never
 force), half-stakes losing groups, probation tiers die if their next
 20 settles ROI<=0. Voice/badge only when adjustments change.
+Dec18 all-terms gate: auto candidates fill ONLY if osc>=0.05 AND
+bar_shape!=flippy AND edge<0 (gate_prob<ask) AND coin!=BTC. Best
+all-terms setup from a 1,559,727-combo search over 428 joined settled
+trades (n197, roi1 +11.3% joined / +12.3% live subset, ~112 fills/day
+backtested); forward proof in progress, not a guarantee. Manual
+approvals bypass; missing osc/shape/edge fails open. Skips log to
+osc_shadow.jsonl; candidate_shadow.jsonl shadow-books every pre-fence
+candidate (matt_combo, score_tau, score_tau_or_osc, all_terms,
+all_terms_consist) for paper testing in conjunction - never orders.
 """
 import json, os, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
@@ -56,6 +65,10 @@ HB = os.path.join(HERE, "bill_heartbeat.json")
 LEARN = os.path.join(HERE, "bill_learning.json")
 CAND = os.path.join(HERE, "bill_candidates.json")
 APPR = os.path.join(HERE, "bill_approvals.json")
+OSC_SHADOW = os.path.join(HERE, "osc_shadow.jsonl")  # Dec18 all-terms skip log (skipped auto candidates)
+_OSC_SHADOW_SEEN = {}  # dedupe: (window,coin,side) -> ts, pruned hourly
+CAND_SHADOW = os.path.join(HERE, "candidate_shadow.jsonl")  # Dec18 shadow paper books, never orders
+_CAND_SHADOW_SEEN = {}  # dedupe: (window,coin,side) -> ts, pruned hourly
 PAUSE = os.path.join(HERE, "knighthand_pause.json")  # KnightHand app pause: no new fills, settle/scan continue
 LIVE_STATE = os.path.join(HERE, "bill_live_state.json")
 LIVE_TRADES = os.path.join(HERE, "bill_live_trades.jsonl")
@@ -81,6 +94,117 @@ def log(m):
 def bill_announce(text):
     t = str(text).replace("Seven Knights reporting", "Bill Knight reporting").replace("Seven Knights", "Bill Knight").replace("Seven", "Bill")
     A.announce(t)
+
+
+def _all_terms_live_skip(r):
+    # Dec18 all-terms gate (best all-terms, 1,559,727-combo search,
+    # 428 joined settled): auto-fill ONLY if osc>=0.05 AND
+    # bar_shape!=flippy AND edge<0 (gate_prob<ask) AND coin!=BTC
+    # (n197 roi1+11.3% joined, live86/+12.3%, ~112 fills/day
+    # backtested; forward proof in progress, not a guarantee).
+    # Manual approvals bypass (added after this filter).
+    # Missing/None/non-numeric osc/shape/edge fails OPEN (never
+    # starve on missing fields); reason returned for shadow log.
+    # Returns (skip_bool, reason).
+    try:
+        osc = r.get("osc"); shape = r.get("bar_shape")
+        gate = r.get("gate_prob"); ask = r.get("ask")
+        edge = r.get("edge")
+        if edge is None and gate is not None and ask is not None:
+            edge = round(float(gate) - float(ask), 3)
+        if osc is None or shape is None or edge is None:
+            return (False, "fail_open_missing")
+        if float(osc) < 0.05:
+            return (True, "osc<0.05")
+        if shape == "flippy":
+            return (True, "flippy")
+        if float(edge) >= 0:
+            return (True, "edge>=0")
+        if str(r.get("coin", "")).lower() == "btc":
+            return (True, "btc")
+        return (False, "all_terms_pass")
+    except Exception:
+        return (False, "fail_open_error")
+
+def _osc_shadow_log(r):
+    # Once per coin/side/window; seen-map pruned to last hour.
+    try:
+        now = time.time()
+        for k in [k for k, v in _OSC_SHADOW_SEEN.items() if now - v > 3600]:
+            del _OSC_SHADOW_SEEN[k]
+        key = (r.get("window"), r.get("coin"), r.get("side"))
+        if key in _OSC_SHADOW_SEEN:
+            return
+        _OSC_SHADOW_SEEN[key] = now
+        rec = {"ts": now, "coin": r.get("coin"), "side": r.get("side"),
+               "tier": r.get("tier"), "score": r.get("score"),
+               "tau": r.get("tau"), "ask": r.get("ask"),
+               "osc": r.get("osc"), "window": r.get("window"),
+               "bar_shape": r.get("bar_shape"), "edge": r.get("edge"),
+               "all_terms_reason": r.get("_all_terms_reason")}
+        with open(OSC_SHADOW, "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec) + "\n")
+    except Exception:
+        pass
+
+def _candidate_shadow_log(r):
+    # Dec18 shadow paper books in conjunction with live: the
+    # score3-6+tau110-180+SOL/DOGE/ETH combo retained only ~5.4% of
+    # live fills (~11.7/day, roi1 +3.8% n9) = starves as a sole live
+    # filter, so it shadow/paper-tests instead. Books: matt_combo,
+    # score_tau, score_tau_or_osc, all_terms (osc>=0.05, not flippy,
+    # edge<0, no BTC), all_terms_consist (osc>=0.10, edge<0,
+    # SOL/ETH/XRP). NEVER places orders or affects live
+    # decisions/stakes. Hooked on pre-fence auto-candidates (before
+    # score>=7 / all-terms / mid fences and before the pause check),
+    # so logging continues while paused. Settlement is offline from
+    # the window outcome vs this log. Fail-safe: errors swallowed.
+    try:
+        now = time.time()
+        for k in [k for k, v in _CAND_SHADOW_SEEN.items() if now - v > 3600]:
+            del _CAND_SHADOW_SEEN[k]
+        key = (r.get("window"), r.get("coin"), r.get("side"))
+        if key in _CAND_SHADOW_SEEN:
+            return
+        _CAND_SHADOW_SEEN[key] = now
+        score = r.get("score"); tau = r.get("tau"); osc = r.get("osc")
+        score_tau = bool(score is not None and tau is not None
+                         and 3 <= float(score) <= 6 and 110 <= float(tau) <= 180)
+        matt_combo = bool(score_tau and str(r.get("coin", "")).lower() in ("sol", "doge", "eth"))
+        osc_sweet = bool(osc is not None and 0.10 <= float(osc) <= 0.30)
+        coin_l = str(r.get("coin", "")).lower()
+        gate = r.get("gate_prob"); ask = r.get("ask")
+        edge = r.get("edge")
+        if edge is None and gate is not None and ask is not None:
+            edge = round(float(gate) - float(ask), 3)
+        all_terms = bool(osc is not None and float(osc) >= 0.05
+                         and r.get("bar_shape") != "flippy"
+                         and edge is not None and float(edge) < 0
+                         and coin_l != "btc")
+        all_terms_consist = bool(osc is not None and float(osc) >= 0.10
+                                 and edge is not None and float(edge) < 0
+                                 and coin_l in ("sol", "eth", "xrp"))
+        win = r.get("window")
+        rec = {"type": "candidate", "ts": now, "window": win,
+               "window_end": (win + 300 if isinstance(win, (int, float)) else None),
+               "coin": r.get("coin"), "side": r.get("side"),
+               "tier": r.get("tier"), "score": score, "tau": tau,
+               "ask": ask, "osc": osc, "bar_shape": r.get("bar_shape"),
+               "gate_prob": gate, "edge": edge,
+               "verdict": r.get("verdict"), "bar_action": r.get("bar_action"),
+               "books": {"matt_combo": matt_combo, "score_tau": score_tau,
+                         "score_tau_or_osc": bool(score_tau or osc_sweet),
+                         "all_terms": all_terms,
+                         "all_terms_consist": all_terms_consist}}
+        try:
+            if os.path.getsize(CAND_SHADOW) > 20 * 1024 * 1024:
+                os.replace(CAND_SHADOW, CAND_SHADOW + ".1")
+        except Exception:
+            pass
+        with open(CAND_SHADOW, "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec) + "\n")
+    except Exception:
+        pass
 
 def open_cost(st):
     return round(sum(x.get("cost",0) for x in (st.get("open") or {}).values()),4)
@@ -131,6 +255,10 @@ _LEARN_W = {"tier": 1.0, "shape": 0.7, "coin": 0.7, "ask": 0.5, "score": 0.5}
 # 4-loss run, 4 of last 6 losses from this tier). Hard-disabled in code so
 # the hourly learning review can never resurrect it. seven_fav already killed.
 HARD_DISABLED_TIERS = ("seven_fav", "seven_fav_early")
+# Dec18: bill_bar_fav_early is the main fill tier (119/167 live fills,
+# joined ROI positive); learning auto-disabling it starved fills for
+# 48min. Probation half-stake at most, never full-disable.
+NEVER_DISABLE_TIERS = ("bill_bar_fav_early",)
 # Audit Dec17: cap same coin/side/window re-entries at 2 fills. The BNB Up
 # triple re-entry in one window turned one wrong read into three losses.
 MAX_SAME_COIN_SIDE_WINDOW_FILLS = 2
@@ -255,11 +383,26 @@ def learn_review(force=False, bank=None):
     L = load_learning(); now = time.time()
     if not force and now - L.get("last_review_ts", 0) < 3600:
         return L
+    # Never-disable guard: strip main fill tier(s) from disabled and
+    # re-arm probation instead (see NEVER_DISABLE_TIERS).
+    for _t in NEVER_DISABLE_TIERS:
+        if _t in L["disabled_tiers"]:
+            L["disabled_tiers"] = [t for t in L["disabled_tiers"] if t != _t]
+            L["probation"].setdefault(_t, {"n": 0, "pnl": 0.0, "stake": 0.0,
+                                           "since_ts": now,
+                                           "reason": "never-disable guard: probation, not disabled"})
     before = json.dumps({"d": L["disabled_tiers"], "p": sorted(L["probation"]),
                          "a": L["adjustments"]}, sort_keys=True)
     for tier, w in list(L["probation"].items()):
         if w["n"] >= 20:
             roi = w["pnl"] / w["stake"] if w["stake"] else 0.0
+            if roi <= 0 and tier in NEVER_DISABLE_TIERS:
+                # Main fill tier: re-arm probation watch, never disable.
+                L["probation"][tier] = {"n": 0, "pnl": 0.0, "stake": 0.0,
+                                        "since_ts": now,
+                                        "reason": f"never-disable guard: next-20 ROI {roi:+.1%} re-armed probation"}
+                log(f"LEARN probation re-arm tier {tier} next-20 ROI {roi:+.1%} n={w['n']} (never-disable)")
+                continue
             if roi <= 0 and tier not in L["disabled_tiers"]:
                 L["disabled_tiers"].append(tier)
                 log(f"LEARN KILL tier {tier} next-20 ROI {roi:+.1%} n={w['n']}")
@@ -267,7 +410,7 @@ def learn_review(force=False, bank=None):
     for tier, s in L["stats"]["tier"].items():
         if tier in L["disabled_tiers"]:
             continue
-        if s["n"] >= 4 and _roi(s) <= -0.50:
+        if s["n"] >= 4 and _roi(s) <= -0.50 and tier not in NEVER_DISABLE_TIERS:
             L["disabled_tiers"].append(tier); L["probation"].pop(tier, None)
             log(f"LEARN KILL tier {tier} n={s['n']} ROI {_roi(s):+.1%}")
             continue
@@ -324,7 +467,9 @@ def learn_rank(r):
 
 def learn_mult(r):
     L = load_learning()
-    if str(r.get("tier")) in HARD_DISABLED_TIERS or str(r.get("tier")) in L["disabled_tiers"]:
+    if str(r.get("tier")) in HARD_DISABLED_TIERS:
+        return 0.0
+    if str(r.get("tier")) in L["disabled_tiers"] and str(r.get("tier")) not in NEVER_DISABLE_TIERS:
         return 0.0
     mult = 1.0
     if str(r.get("tier")) in L["probation"]:
@@ -968,7 +1113,9 @@ def maybe_fill(st, rows, lst=None):
         if r["bar_action"]=="veto" or fav<50: return None
         if 0.92<r["ask"]<=0.95 and 15<=r["tau"]<=80 and (r["pcons_side"] or 0)>=0.97 and (r["pcons_side"]-r["ask"])>=0.03 and r["bar_aligned"] and fav>=75: return "bill_favhi"
         if 0.35<=r["ask"]<0.60 and 110<=r["tau"]<=180 and (r["pcons_side"] or 0)>=0.80 and fav>=60: return "bill_mid_early"
-        if 0.35<=r["ask"]<0.60 and 35<=r["tau"]<=240 and 60<=fav<=75 and r["fresh_prob"] is not None and r["fresh_prob"]<0.60 and (r["osc"] or -1)>0: return "bill_bar_mid"
+        # Dec18 evidence: mid tau110-180 non-flippy ROI+54% all/+38% live;
+        # mid tau180+ -14/-24%, flippy live -41%. Selective mid only.
+        if 0.35<=r["ask"]<0.60 and 110<=r["tau"]<=180 and 60<=fav<=75 and r["fresh_prob"] is not None and r["fresh_prob"]<0.60 and (r["osc"] or -1)>0 and r.get("bar_shape")!="flippy": return "bill_bar_mid"
         if 0.60<=r["ask"]<=0.92 and 110<=r["tau"]<=240 and fav>=75 and r["fresh_prob"] is not None and r["fresh_prob"]<0.60 and (r["osc"] is None or r["osc"]>=-0.20): return "bill_bar_fav_early"
         return None
     for r in rows:
@@ -985,11 +1132,28 @@ def maybe_fill(st, rows, lst=None):
              and (r["pcons_side"] is None or r["pcons_side"] >= 0.50
                   or r.get("tier") in ("bill_late_fav","bill_bar_mid","bill_bar_fav_early"))
              and r["bar_action"] != "veto" and (r["spread"] is None or r["spread"] <= 0.05)]
+    for r in cands:  # shadow books: pre-fence, pre-pause, never orders
+        _candidate_shadow_log(r)
     # the operator Dec17 02:56 learning: best learned shapes first (caps bind,
     # same count), raw score breaks ties. Disabled tiers never fill.
     for r in cands:
         r["learn_rank"] = learn_rank(r); r["learn_mult"] = learn_mult(r)
-    cands = [r for r in cands if r["learn_mult"] > 0]
+    # Dec18 pick-winners fence: score7+ ROI-42% all n33/-14% live; mid
+    # outside tau110-180 non-flippy slice is the leak. Approvals bypass
+    # (added after). Dec18 ALL-TERMS GATE: auto only osc>=0.05, not
+    # flippy, edge<0, no BTC (see _all_terms_live_skip; missing fields
+    # fail open, approvals bypass, shadow books above log all
+    # candidates pre-fence, skips log to osc_shadow.jsonl).
+    for r in cands:
+        _skip, _why = _all_terms_live_skip(r)
+        r["_all_terms_skip"] = _skip; r["_all_terms_reason"] = _why
+        if _skip:
+            _osc_shadow_log(r)
+    cands = [r for r in cands if r["learn_mult"] > 0
+             and (r.get("score") or 0) < 7
+             and not r.get("_all_terms_skip")
+             and (r.get("tier") != "bill_bar_mid"
+                  or (110 <= r["tau"] <= 180 and r.get("bar_shape") != "flippy"))]
     cands.sort(key=lambda r: (-r["learn_rank"], -(r["score"] or 0), r["ask"]))
     for r in rows:
         _m = r.get("learn_mult", 1.0)

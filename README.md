@@ -55,6 +55,14 @@ with `KNIGHTHAND_TRADER_DIR`.
   orders and never fakes live fills as paper.
 - Hard caps and disabled tiers live in code, not prose; live stake capped
   by `live_stake_cap_usd`.
+- **All-terms gate (Dec 18 update):** auto fills only when
+  `osc >= 0.05`, bar shape is not `flippy`, `edge < 0`
+  (`gate_prob < ask`), and the coin is not BTC; manual approvals
+  bypass, missing fields fail open, skips/shadow books log to
+  `osc_shadow.jsonl` / `candidate_shadow.jsonl`. Best all-terms setup
+  from a 1,559,727-combo search over 428 joined settled trades
+  (backtested ~112 fills/day); forward proof in progress, not a
+  guarantee.
 - State, logs, alerts, balances and screenshots are git-ignored and
   never published.
 

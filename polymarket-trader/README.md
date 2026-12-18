@@ -40,8 +40,22 @@ as before.
   Mode button in KnightHand). Paper needs no keys, places no orders, and
   runs the identical gates/caps/learning on a paper bank
   (`paper_bank_usd`, default $95).
+- **All-terms gate (Dec 18 update):** auto candidates fill only if
+  `osc >= 0.05` AND `bar_shape != flippy` AND `edge < 0`
+  (`gate_prob < ask`) AND coin is not BTC. Manual approvals bypass;
+  missing osc/shape/edge fails open. Skips log to `osc_shadow.jsonl`,
+  and every pre-fence candidate shadow-books to
+  `candidate_shadow.jsonl` (matt_combo, score_tau, score_tau_or_osc,
+  all_terms, all_terms_consist) for paper testing in conjunction —
+  shadow books never place orders. This was the best all-terms setup
+  from a 1,559,727-combo search over 428 joined settled trades
+  (backtested ~112 fills/day); forward proof is in progress and it is
+  **not a guarantee** of profit.
 - Hard-disabled tiers in code: `seven_fav`, `seven_fav_early` (learning
-  review can never resurrect them).
+  review can never resurrect them). `bill_bar_fav_early` (main fill
+  tier) can go on probation half-stake but is never auto-disabled.
+  Score >= 7 candidates are fenced; `bill_bar_mid` fills only at
+  tau 110-180 and non-flippy.
 - Caps bind in both modes: total open <= 25% equity, per-coin <= 10%,
   same-side/window <= 5%, per-coin-window <= 5%, same coin/side/window
   re-entries <= 2, 30s cooldown, opposite-side same-coin/window hedge
