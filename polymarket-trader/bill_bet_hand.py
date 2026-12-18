@@ -664,10 +664,139 @@ def settle_live(lst):
         lst["settled_keys"] = sorted(settled)[-500:]
         save_live_state(lst)
     return lst
+
+# --- Dec17 live-execution hardening (ported from the running trader) ---
+def _verify_unknown_order(r, since_ts, wait_s=25.0):
+    """Venue read-only verification after an order timeout/error.
+    ("filled",shares,cost)|("nofill",)|("ambiguous",reason). No-fill needs
+    activity reads spanning >=15s with zero matching BUY + zero open orders."""
+    import urllib.request, urllib.parse
+    try: funder=live_creds.load().get("FUNDER")
+    except Exception as e: return ("ambiguous",f"creds load failed {e!r}")
+    if not funder: return ("ambiguous","funder missing")
+    slug=f"{r['coin']}-updown-5m-{r['window']}"; deadline=time.time()+wait_s
+    ok_reads=0; first_ok=None
+    while True:
+        try:
+            q=urllib.parse.urlencode(dict(user=funder,limit=100,type="TRADE",
+                start=int(since_ts)-5,end=int(time.time())+60))
+            req=urllib.request.Request("https://data-api.polymarket.com/v2/activity?"+q,
+                headers={"User-Agent":"knighthand/1.0","Accept":"application/json"})
+            data=json.loads(urllib.request.urlopen(req,timeout=6).read().decode()) or {}
+            page=data.get("data") if isinstance(data,dict) else data
+            sh=cost=0.0
+            for row in (page or []):
+                if str(row.get("type","")).upper()!="TRADE": continue
+                if str(row.get("side","")).upper()!="BUY": continue
+                if float(row.get("timestamp") or row.get("ts") or 0)<since_ts-5: continue
+                rslug=str(row.get("slug") or "")
+                if rslug and rslug!=slug: continue
+                if str(row.get("outcome") or "").lower()!=str(r["side"]).lower(): continue
+                rtok=str(row.get("token_id") or row.get("tokenId") or "")
+                if rtok and r.get("token") and rtok!=str(r["token"]): continue
+                _sz=float(row.get("size") or 0); sh+=_sz
+                cost+=float(row.get("usdcSize") or row.get("usdc_size") or 0) or _sz*float(row.get("price") or 0)
+            if sh>0: return ("filled",round(sh,4),round(cost,4))
+            ok_reads+=1
+            if first_ok is None: first_ok=time.time()
+        except Exception as e: log(f"UNKNOWN-VERIFY activity read err {e!r}")
+        if ok_reads>=2 and first_ok and time.time()-first_ok>=15: break
+        if time.time()>=deadline: break
+        time.sleep(3)
+    if ok_reads<2: return ("ambiguous",f"activity verification failed ({ok_reads} ok reads)")
+    _box={}
+    def _oo():
+        try:
+            cl,_how=live_creds.make_client(live_creds.load()); _box["oo"]=cl.get_open_orders()
+        except Exception as e: _box["e"]=e
+    _th=threading.Thread(target=_oo,daemon=True); _th.start(); _th.join(8)
+    if _th.is_alive() or "e" in _box: return ("ambiguous",f"open-orders check failed {_box.get('e')!r}")
+    if _box.get("oo"): return ("ambiguous",f"open orders present: {str(_box['oo'])[:160]}")
+    return ("nofill",)
+def _fresh_book(r):
+    """Fresh CLOB book immediately pre-order (24% FOK no-fills on stale ask).
+    Fail-open (None) on read error."""
+    try:
+        b=A.S.get("https://clob.polymarket.com/book",params={"token_id":str(r["token"])},timeout=2).json()
+        asks=sorted((float(x["price"]),float(x["size"])) for x in b.get("asks",[]))
+        return asks or None
+    except Exception as e:
+        log(f"FRESH-BOOK read err {r['coin']} {r['side']} {e!r} - fail-open old guard"); return None
+def _guard_cap(r):
+    import math as _m
+    sig=float(r["ask"]); ref=max([float(r.get("gate_prob") or 0),float(r.get("pcons_side") or 0),
+        float(r.get("bar_fav_ours") or 0)/100.0])
+    # Wider than ask+0.05 only while edge vs righteous reference survives;
+    # hard cap signal+0.10/0.98, tick-rounded 0.01 (3dp guard = venue reject).
+    return _m.floor(min(0.98,sig+0.10,max(sig+0.05,ref+0.02))*100)/100.0
+def _depth_guard(asks,stake,cap):
+    cum=0.0; need=None
+    for price,size in asks:
+        if price>cap: break
+        cum+=price*size
+        if need is None and cum>=stake: need=price
+    return asks[0][0],round(cum,4),need
+_UNKNOWN_VERIFY={"key":None,"thread":None,"result":None,"last_try":0.0}
+def _auto_verify_blocked(lst):
+    """Persisted unknown-outcome fence must self-verify (retry q30s):
+    venue no-fill clears it, late fill books it, ambiguous keeps it.
+    Without this a >100s order thread blocks all fills forever."""
+    blocked=str(lst.get("blocked") or "")
+    try:
+        key=blocked.split("key=",1)[1].split()[0]
+        win_s,coin,side,ms_s=key.split(":"); window=int(win_s); since=int(ms_s)/1000.0
+        stake=float(blocked.split("$",1)[1].split()[0])
+    except Exception as e:
+        log(f"UNKNOWN-AUTO parse err {e!r} blocked={blocked[:120]}"); return lst
+    uv=_UNKNOWN_VERIFY
+    if uv["key"]!=key: uv.update({"key":key,"thread":None,"result":None,"last_try":0.0})
+    if uv["result"] is not None:
+        verdict=uv["result"]; uv["result"]=None; uv["last_try"]=time.time()
+        log(f"UNKNOWN-AUTO {coin} {side} key={key} verdict={verdict}")
+        if verdict[0]=="nofill":
+            lst["blocked"]=None; save_live_state(lst)
+            alert({"event":"live_block_cleared","paper":False,"coin":coin,"side":side,
+                   "stake":stake,"bank":lst.get("bank"),
+                   "reason":f"venue verified no-fill, fence auto-cleared key={key}"})
+            return lst
+        if verdict[0]=="filled":
+            shares,cost=float(verdict[1]),float(verdict[2] or stake)
+            if cost>1.5*stake:
+                log(f"UNKNOWN-AUTO fill cost ${cost} >> stake ${stake} - possible manual trade, fence stays"); return lst
+            if key not in lst["open"] and key not in lst.get("settled_keys",[]):
+                lst["open"][key]={"coin":coin,"side":side,"window":window,"stake":stake,
+                    "cost":round(cost,4),"fee":0.0,"shares":shares,
+                    "ask":round(cost/shares,4) if shares else 0,"tier":"unknown_recovered",
+                    "band":"unknown","score":0,"bet_id":key,"order_id":None,
+                    "ghost_verified":True,"paper":False,"filled_ts":since}
+                lst["fills"]+=1; lst["last_fill_ts"][f"{coin}:{side}"]=since
+                alert({"event":"fill","paper":False,"bet_id":key,"coin":coin,"side":side,
+                       "tier":"unknown_recovered","stake":stake,"shares":shares,
+                       "cost":round(cost,4),"window":window,"bank":lst.get("bank"),
+                       "wins":lst["wins"],"losses":lst["losses"],
+                       "reason":"late fill booked by unknown-order auto-verify"})
+            lst["blocked"]=None; save_live_state(lst); return lst
+        return lst
+    if uv["thread"] is not None and uv["thread"].is_alive(): return lst
+    if time.time()-uv["last_try"]<30: return lst
+    uv["last_try"]=time.time()
+    def _run():
+        try: uv["result"]=_verify_unknown_order({"coin":coin,"side":side,"window":window,"token":""},since,wait_s=25.0)
+        except Exception as e: uv["result"]=("ambiguous",f"verify thread err {e!r}")
+    uv["thread"]=threading.Thread(target=_run,daemon=True); uv["thread"].start()
+    log(f"UNKNOWN-AUTO verifying {coin} {side} key={key} on venue"); return lst
+
 def live_fill(lst, cands):
     """Real FOK market orders under the same gates/caps as paper. A fill is
     recorded only when the venue confirms ok + order_id; anything else is a
     logged no-fill. Never falls back to paper bookkeeping."""
+    if str(lst.get("blocked") or "").startswith("order outcome unknown"):
+        lst=_auto_verify_blocked(lst)
+        if str(lst.get("blocked") or "").startswith("order outcome unknown"):
+            if time.time()-_LIVE_BLOCK_LOG[0]>=60:
+                _LIVE_BLOCK_LOG[0]=time.time()
+                log(f"LIVE BLOCKED - {lst['blocked']}; no orders attempted (auto-verify running)")
+            return lst
     reason = live_blocked_reason()
     if reason:
         lst["blocked"] = reason; save_live_state(lst)
@@ -713,17 +842,67 @@ def live_fill(lst, cands):
                 or stake > cash):
             log(f"LIVE CAP skip {r['coin']} {r['side']} ${stake} equity ${equity:.2f} cash ${cash:.2f}")
             continue
-        limit = round(min(0.99, r["ask"] + 0.03), 2)
+        cap=_guard_cap(r); limit=round(min(0.98, r["ask"]+0.05),2)
+        asks=_fresh_book(r)
+        if asks:
+            fresh,depth,need=_depth_guard(asks,float(stake),cap)
+            if fresh>cap:
+                log(f"LIVE SKIP stale {r['coin']} {r['side']} fresh ask {fresh:.3f} > edge cap {cap} (signal {r['ask']})"); continue
+            if need is None:
+                log(f"LIVE SKIP thin {r['coin']} {r['side']} depth ${depth} within cap {cap} < stake ${stake}"); continue
+            import math as _m
+            limit=min(cap,_m.ceil(max(r["ask"]+0.05,fresh+0.02,need)*100)/100.0)
+            log(f"FRESH-BOOK {r['coin']} {r['side']} signal {r['ask']} fresh {fresh:.3f} depth ${depth} guard {limit} cap {cap}")
         shares = round(stake / limit, 2)
         if DRY:
             log(f"DRY would place LIVE order {r['coin']} {r['side']} ${stake} {shares} shares limit {limit} {r['verdict']} score{r['score']}")
             continue
         key = f"{r['window']}:{r['coin']}:{r['side']}:{int(now*1000)}"
         lst["attempted"] = (lst["attempted"] + [key])[-200:]
-        res = _live_executor().execute([{"token": r["token"], "shares": shares, "limit": limit}])
-        res = res[0] if res else {"ok": False, "error": "empty executor result"}
-        if not (res.get("ok") and res.get("order_id")):
+        cash_before=cash
+        def _attempt(lim,shr):
+            _box={}
+            def _go():
+                try: _box["res"]=_live_executor().execute([{"token":r["token"],"shares":shr,"limit":lim}])
+                except Exception as e: _box["e"]=e
+            _since=time.time(); _th=threading.Thread(target=_go,daemon=True); _th.start(); _th.join(100)
+            if _th.is_alive(): return {"ok":False,"unknown":True,"error":"order still in flight after 100s"},_since
+            if "e" in _box: return {"ok":False,"error":repr(_box["e"])[:300]},_since
+            _r=_box.get("res"); return (_r[0] if _r else {"ok":False,"error":"empty executor result"}),_since
+        res,_since=_attempt(limit,shares)
+        if not (res.get("ok") and res.get("order_id")) and not res.get("unknown"):
+            # definite reject/error: venue-verify; one retry on verified no-fill
+            verdict=_verify_unknown_order(r,_since,wait_s=20.0)
+            if verdict[0]=="filled":
+                res={"ok":True,"order_id":None,"taking_amount":verdict[1],"making_amount":verdict[2]}
+            elif verdict[0]=="nofill":
+                asks2=_fresh_book(r)
+                if asks2:
+                    fresh2,depth2,need2=_depth_guard(asks2,float(stake),cap)
+                    if need2 is not None and fresh2<=cap:
+                        import math as _m
+                        limit2=min(cap,_m.ceil(max(limit,fresh2+0.03,need2)*100)/100.0)
+                        log(f"FOK RETRY {r['coin']} {r['side']} fresh {fresh2:.3f} depth ${depth2} guard {limit2}")
+                        res,_since=_attempt(limit2,round(stake/limit2,2)); limit=limit2
+                        if not (res.get("ok") and res.get("order_id")) and not res.get("unknown"):
+                            verdict=_verify_unknown_order(r,_since,wait_s=20.0)
+                            if verdict[0]=="filled":
+                                res={"ok":True,"order_id":None,"taking_amount":verdict[1],"making_amount":verdict[2]}
+                            elif verdict[0]!="nofill": res["unknown"]=True
+            else:
+                res["unknown"]=True
+        if res.get("unknown"):
+            # balance drop = fill until proven otherwise; fence + auto-verify
+            lst["blocked"]=f"order outcome unknown {r['coin']} {r['side']} ${stake} key={key} - verify venue before clearing"
+            log(f"LIVE UNKNOWN {r['coin']} {r['side']} ${stake} key={key}: {res.get('error')} - fenced, auto-verify will clear/book")
+            alert({"event":"live_unknown","paper":False,"coin":r["coin"],"side":r["side"],
+                   "stake":stake,"bank":lst.get("bank"),"reason":lst["blocked"]})
+            save_live_state(lst); return lst
+        if not res.get("ok"):
             log(f"LIVE NO-FILL {r['coin']} {r['side']} ${stake} limit {limit}: {res.get('error') or res.get('raw') or res}")
+            alert({"event":"live_no_fill","paper":False,"coin":r["coin"],"side":r["side"],
+                   "stake":stake,"ask":r["ask"],"bank":lst.get("bank"),
+                   "reason":str(res.get('error') or res.get('raw') or res)[:200]})
             save_live_state(lst); continue
         filled_shares = float(res.get("taking_amount") or res.get("shares") or shares)
         cost = round(float(res.get("making_amount") or stake), 4)
@@ -731,7 +910,7 @@ def live_fill(lst, cands):
         o = dict(r); o.update({"bill_approved": bool(r.get("_approval")),
             "approval_id": (r.get("_approval") or {}).get("id"), "bet_id": key,
             "stake": stake, "cost": cost, "fee": fee, "shares": filled_shares,
-            "limit": limit, "order_id": res["order_id"], "paper": False,
+            "limit": limit, "order_id": res.get("order_id"), "paper": False,
             "filled_ts": time.time()})
         lst["open"][key] = o; lst["fills"] += 1
         lst["last_fill_ts"][f"{r['coin']}:{r['side']}"] = now
