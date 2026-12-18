@@ -255,12 +255,19 @@ function createWindow() {
       quitting = true; app.quit();
     }, 6000); });
 }
-/* ---- Trader autostart: the installed app is standalone except Python 3
-   + env credentials. If the trader heartbeat is stale/missing, launch
-   bill_bet_hand.py detached (it keeps running when the window closes to
-   tray). Fresh heartbeat = a trader already owns the book: never spawn a
-   second one. KNIGHTHAND_NO_TRADER=1 disables; KNIGHTHAND_PYTHON pins the
-   interpreter. First run installs Python deps once (marker file). ---- */
+/* ---- Trader spawn: OPT-IN ONLY. Fresh installs are viewer-only and must
+   never auto-spawn a trader (surprise second trader = double-trade risk).
+   Spawn only with explicit opt-in: KNIGHTHAND_TRADER=1 env, or
+   "trader_autostart": true in trader config.json. KNIGHTHAND_NO_TRADER=1
+   hard-disables even then. Existing trader hosts keep behavior via that
+   opt-in in their own env/config. Fresh heartbeat = a trader already owns
+   the book: never spawn a second one. KNIGHTHAND_PYTHON pins interpreter. ---- */
+function traderOptIn() {
+  if (process.env.KNIGHTHAND_NO_TRADER) return false;
+  if (process.env.KNIGHTHAND_TRADER === '1') return true;
+  try { return JSON.parse(fs.readFileSync(path.join(TRADER, 'config.json'), 'utf8')
+    .replace(/^\uFEFF/, '')).trader_autostart === true; } catch (e) { return false; }
+}
 let lastSpawnTry = 0;
 function traderLog(m) {
   try { fs.appendFileSync(path.join(TRADER, 'knighthand_launch.log'),
@@ -277,7 +284,7 @@ function findPython() {
   return null;
 }
 function ensureTrader() {
-  if (process.env.KNIGHTHAND_NO_TRADER) return;
+  if (!traderOptIn()) return;  // viewer by default: no surprise trader
   let age = 9999;
   try { age = Date.now() / 1000 -
     Number(JSON.parse(fs.readFileSync(path.join(TRADER, 'bill_heartbeat.json'), 'utf8')

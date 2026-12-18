@@ -1,13 +1,14 @@
 {
  "kill": false,
+ "trader_autostart": false,
  "paper": false,
  "live_enabled": true,
  "live_stake_cap_usd": 1000.0,
  "edge": 0.02,
  "stake_pct": 0.05,
  "max_window_stake_pct": 0.25,
- "voice": true,
- "sound": true,
+ "voice": false,
+ "sound": false,
  "coin_edge": {
   "bnb": 0.03,
   "eth": 0.01,

@@ -47,11 +47,13 @@ https://mknight2690-sys.github.io/trading-dashboard/download/
 
 The packaged app bundles `../polymarket-trader` as extraResources, seeds it
 into the app's userData folder (writable state/config; code refreshed on
-upgrade, config preserved), and launches `bill_bet_hand.py` when no trader
-heartbeat is fresh — Python 3 on PATH required, deps installed on first
-run. `KNIGHTHAND_TRADER_DIR` overrides the trader folder,
-`KNIGHTHAND_PYTHON` pins the interpreter, `KNIGHTHAND_NO_TRADER=1`
-disables autostart. Installers are unsigned.
+upgrade, config preserved). **Fresh installs are viewer-only: the app does
+NOT auto-spawn a trader and voice defaults off.** Trader spawn is explicit
+opt-in only — set `KNIGHTHAND_TRADER=1` or `"trader_autostart": true` in
+trader `config.json` (Python 3 on PATH required, deps installed on first
+opt-in run). `KNIGHTHAND_NO_TRADER=1` hard-disables spawn even then.
+`KNIGHTHAND_TRADER_DIR` overrides the trader folder, `KNIGHTHAND_PYTHON`
+pins the interpreter. Installers are unsigned.
 
 Local builds: `npm run dist:win` / `npm run dist:mac`.
 
