@@ -16,7 +16,7 @@
 # Idempotent: safe to paste again.
 set -euo pipefail
 
-BOOTSTRAP_VERSION='2026-12-18-allterms-rung1-v3'
+BOOTSTRAP_VERSION='2026-12-18-allterms-rung1-v4'
 PUBKEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE9YKvPt5mJIfLt2WqSa7bN29clddKNhvq57SX7SpcNv hatch'
 BUNDLE_URL='https://raw.githubusercontent.com/mknight2690-sys/trading-dashboard/main/vps-bootstrap/vps-knighthand.tar.gz'
 BUNDLE_SHA256='c5c5e9ae5b251e28e8510e288f9282795d4e56474bfe557b0aba133de6f1c9b4'
@@ -201,6 +201,7 @@ say "env ready (secrets on-box only, 0600)"
 
 # --- 6. Services: web on localhost; live/paper runners NOT enabled ---
 sudo systemctl daemon-reload
+sudo systemctl reset-failed knighthand-web || true
 sudo systemctl enable --now knighthand-web
 sleep 2
 if curl -fsS --max-time 5 http://127.0.0.1:8000/healthz >/dev/null 2>&1 \
