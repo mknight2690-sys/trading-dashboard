@@ -22,7 +22,9 @@ main{max-width:1400px;margin:0 auto;padding:14px;display:grid;grid-template-colu
 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
 @media(min-width:1024px){main{grid-template-columns:340px 1fr 360px}}
 .tabs{display:flex;gap:8px;padding:10px 14px 0;max-width:1400px;margin:0 auto;position:relative}
-.tab,.subtab{padding:9px 18px;border-radius:12px 12px 0 0;background:#0a1c3a;color:#9db4dd;border:1px solid #2b4a85;border-bottom:none;font-weight:800;letter-spacing:1px;font-size:13px}
+.tab,.subtab{padding:9px 18px;border-radius:12px 12px 0 0;background:#0a1c3a;color:#9db4dd;border:1px solid #2b4a85;border-bottom:none;font-weight:800;letter-spacing:1px;font-size:13px;min-height:44px;display:inline-flex;align-items:center}
+a.tab{text-decoration:none;touch-action:manipulation;cursor:pointer}
+a.tab:active{color:#f0cd5a;border-color:#d4af37}
 .tab.on,.subtab.on{background:linear-gradient(180deg,#f0cd5a,#d4af37);color:#071126}
 .subtabs{display:flex;gap:6px;padding:8px 14px 0;max-width:1400px;margin:0 auto;position:relative}
 .subtab{padding:6px 16px;font-size:13px}
@@ -81,7 +83,7 @@ footer a{color:#f0cd5a}
 <div><h1>KNIGHTHAND</h1><div class="sub">Bill &amp; Ted · Polymarket 5-Minute Trader · Tag-In Ready</div></div>
 <div class="badges"><span class="badge live">LIVE</span><span class="badge ok" id="fresh">CONNECTING</span></div>
 </header>
-<nav class="tabs"><span class="tab on">◆ POLYMARKET</span><span class="tab">◆ HYPERLIQUID</span></nav>
+<nav class="tabs"><span class="tab on">◆ POLYMARKET</span><a class="tab" href="https://dad-pc.tail7aa3c9.ts.net:8443/hl-paper">◆ HYPERLIQUID</a></nav>
 <nav class="subtabs"><span class="subtab">Paper</span><span class="subtab on">Live</span></nav>
 <div class="livestrip"><span class="streamdot">●</span><b>LIVE BANK ACTIVE</b><span>Primary bank is LIVE — paper shut down, frozen final. Stake max($1, 5%) cap $1000, scale past cap +25% steps.</span></div>
 <main>
