@@ -60,32 +60,33 @@
   "enabled": true,
   "auto_fill": true,
   "live_copy_closed": true,
-  "tickwise_nov28_gate": "tau15-80 pcons>=0.80 0.16<=ask<=0.92 edge>=0.03 spread<=0.05 no BTC unlimited/window cash-limited"
+  "paper_only": true,
+  "tickwise_calibrated_dec27_gate": "calibrated pcons p_cal=ask+0.40*(pcons-ask), tau10-120, fav band ask>=0.60 raw pcons>=0.85, cluster cap 1/window unless independent offset max2, cashout revalidation, no BTC ask>=16c (BTC weighted max10%), paper only, live copy closed, unproven, can lose all"
  },
- "tickwise_nov28": {
-  "coins": [
-   "ETH",
-   "SOL",
-   "XRP",
-   "DOGE",
-   "BNB",
-   "HYPE"
-  ],
-  "btc_excluded": true,
+ "tickwise_calibrated_dec27": {
+  "p_cal": "ask+0.40*(pcons-ask)",
+  "calibration_weight": 0.4,
   "tau": [
-   15,
-   80
+   10,
+   120
   ],
-  "pcons_min": 0.8,
-  "ask_min": 0.16,
+  "fav_band": {
+   "ask_min": 0.6,
+   "raw_pcons_min": 0.85
+  },
+  "raw_pcons_min_non_fav": 0.8,
   "ask_max": 0.92,
-  "edge_min": 0.03,
+  "calibrated_edge_min": 0.03,
   "spread_max": 0.05,
-  "stake_pct": 0.1,
-  "unlimited_fills_per_window_cash_limited": true,
-  "best_side_per_coin": true,
-  "one_attempt_per_market": true,
-  "hold_to_settle": true,
-  "live_copy_closed": true
+  "cluster_cap_per_window": 1,
+  "cluster_independent_offset_max": 2,
+  "cashout_revalidation": true,
+  "hold_to_settle_unless_cashout_revalidated": true,
+  "btc_ask_max_exclusive": 0.16,
+  "btc_weight_max_pct": 10,
+  "paper_only": true,
+  "live_copy_closed": true,
+  "unproven": true,
+  "can_lose_all": true
  }
 }

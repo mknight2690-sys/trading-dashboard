@@ -116,7 +116,7 @@ main{height:auto!important;min-height:calc(100vh - 215px);align-items:start}
 <div class="sub">Bill &amp; Ted · Polymarket 5-Minute Trader · Tag-In Ready</div></div>
 <div class="badges"><span class="badge ok" id="latencyBadge">⚡ stream…</span><span id="badges" style="display:contents"></span></div></header>
 <nav class="subtabs" id="subtabs"><button class="subtab on" data-sub="paper">◆ Polymarket Paper</button>
-<button class="subtab" data-sub="live">◆ Polymarket Live</button></nav>
+<button class="subtab" data-sub="live">◆ Polymarket Live (closed)</button></nav>
 <section class="panel on" id="poly-paper"><main>
  <div class="col">
   <div class="card"><h2>⚔ Bank — Settled Equity</h2><div class="bank" id="bank">$—</div>
@@ -137,7 +137,7 @@ main{height:auto!important;min-height:calc(100vh - 215px);align-items:start}
    <div class="kv"><span>Stake</span><b id="stake">—</b></div></div>
   <div class="card"><h2>◆ CONTROLS</h2><div class="ctl">
    <button id="pauseBtn">⏸ PAUSE NEW FILLS</button>
-   <button id="modeBtn" class="ghost">MODE: LIVE ENABLED</button>
+   <button id="modeBtn" class="ghost">MODE: PAPER ONLY — LIVE COPY CLOSED</button>
    <label class="tog">🔊 Voice announcing <input type="checkbox" id="voiceTog"></label>
    <label class="tog">🚀 Start KnightHand at logon <input type="checkbox" id="autoTog"></label>
    <button class="ghost" id="folderBtn">📂 Trader folder</button>
@@ -252,7 +252,7 @@ function renderLive(s){
  $('live-mode').textContent=blocked?'LIVE BLOCKED · no credentials':liveOn?'LIVE · automation+learning ON':'PAPER selected';
  $('live-stake').textContent=`max($1, ${((cfg.stake_pct??0.05)*100)}% of bank) cap $${cfg.live_stake_cap??1000}`;
  $('live-pauseBtn').textContent=s.paused?'▶ RESUME TRADING':'⏸ PAUSE NEW FILLS';
- $('live-modeBtn').textContent=liveOn?'MODE: LIVE ENABLED — tap for PAPER':'MODE: PAPER — tap for LIVE';
+ $('live-modeBtn').textContent='MODE: PAPER ONLY — LIVE COPY CLOSED';
  if(document.activeElement!==$('live-voiceTog'))$('live-voiceTog').checked=!!cfg.voice;
  if(document.activeElement!==$('live-autoTog'))$('live-autoTog').checked=!!s.autostart;
  const lt=$('live-barsTick');if(lt)lt.textContent=$('barsTick').textContent;
@@ -414,7 +414,7 @@ window.kh.onState(s=>{window._khState=s;
  $('host').textContent=(s.owner&&s.owner.host)||s.host;
  const age=hb.ts?Date.now()/1000-hb.ts:null;
  $('mode').textContent=(cfg.live_enabled?'LIVE ENABLED':'PAPER')+' · automation+learning ON';
- $('modeBtn').textContent=cfg.live_enabled?'MODE: LIVE ENABLED — tap for PAPER':'MODE: PAPER — tap for LIVE';
+ $('modeBtn').textContent='MODE: PAPER ONLY — LIVE COPY CLOSED';
  $('stake').textContent=cfg.stake_pct?((cfg.stake_pct*100)+'% of bank, caps bind'):'—';
  setHTML($('badges'),
    `<span class="badge ${cfg.live_enabled?'live':'paper'}">${cfg.live_enabled?'LIVE ENABLED':'PAPER BANK'}</span>`+
@@ -506,12 +506,12 @@ function tickClock(){
 }
 setInterval(tickClock,250);
 $('pauseBtn').onclick=()=>window.kh.pause($('pauseBtn').textContent.includes('PAUSE'));
-$('modeBtn').onclick=()=>{const live=$('modeBtn').textContent.includes('tap for LIVE');if(!live||confirm('Enable LIVE trading? Real orders, real money at risk.'))window.kh.mode(live);};
+$('modeBtn').onclick=()=>window.kh.mode(false);
 $('voiceTog').onchange=e=>window.kh.voice(e.target.checked);
 $('autoTog').onchange=e=>window.kh.autostart(e.target.checked);
 $('folderBtn').onclick=()=>window.kh.openFolder();
 $('live-pauseBtn').onclick=()=>window.kh.pause($('live-pauseBtn').textContent.includes('PAUSE'));
-$('live-modeBtn').onclick=()=>{const live=$('live-modeBtn').textContent.includes('tap for LIVE');if(!live||confirm('Enable LIVE trading? Real orders, real money at risk.'))window.kh.mode(live);};
+$('live-modeBtn').onclick=()=>window.kh.mode(false);
 $('live-voiceTog').onchange=e=>window.kh.voice(e.target.checked);
 $('live-autoTog').onchange=e=>window.kh.autostart(e.target.checked);
 $('live-folderBtn').onclick=()=>window.kh.openFolder();

@@ -164,7 +164,7 @@ function snapshot() {
   return { now: Date.now() / 1000, host: os.hostname(), traderDir: TRADER, hb: hbEff, watch, cand,
     learn: learn && { probation: learn.probation, disabled_tiers: learn.disabled_tiers,
       adjustments: learn.adjustments, stats: learn.stats, updated_ts: learn.updated_ts },
-    cfg: { paper: cfg.paper, live_enabled: cfg.live_enabled !== false && cfg.paper !== true,
+    cfg: { paper: true, live_enabled: false, /* Dec27 paper only, live copy closed */
       paper_bank_usd: cfg.paper_bank_usd, voice: cfg.voice, sound: cfg.sound,
       stake_pct: cfg.stake_pct, live_stake_cap: cfg.live_stake_cap_usd },
     paused: !!pause.paused, owner,

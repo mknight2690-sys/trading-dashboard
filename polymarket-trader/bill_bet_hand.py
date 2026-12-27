@@ -38,7 +38,7 @@ per-tier/score-band/ask-band/bar-shape/coin stats in bill_learning.json;
 hourly evidence-only review ranks best shapes first (caps bind, never
 force), half-stakes losing groups, probation tiers die if their next
 20 settles ROI<=0. Voice/badge only when adjustments change.
-Tickwise Nov28 gate Dec27: tau15-80 pcons>=0.80 0.16<=ask<=0.92 edge>=0.03 no BTC unlimited/window cash-limited. Paper default, live copy closed.
+Tickwise calibrated gate Dec27: calibrated pcons p_cal=ask+0.40*(pcons-ask), tau10-120, fav band ask>=0.60 raw pcons>=0.85, cluster cap 1/window unless independent offset max2, cashout revalidation, no BTC ask>=16c (BTC weighted max10%), paper only, live copy closed, unproven, can lose all.
 """
 import json, os, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
@@ -87,23 +87,79 @@ def bill_announce(text):
     A.announce(t)
 
 
+def _p_cal(ask, pcons):
+    """Dec27 calibrated pcons: shrink raw pcons 60% toward the ask."""
+    return ask + 0.40 * (pcons - ask)
+
 def _all_terms_live_skip(r):
-    # Tickwise Nov28 matched (Matt Dec27 2026): tau15-80, pcons>=0.80,
-    # 0.16<=ask<=0.92 (dirt<16c removed), edge=pcons-ask>=0.03,
-    # spread<=0.05, coins ETH/SOL/XRP/DOGE/BNB/HYPE only (BTC excluded),
-    # unlimited fills/window cash-limited, best side/coin, one attempt/market.
-    # Fail-closed on missing fields. Live copy closed; paper default.
+    # Tickwise calibrated Dec27 gate (fail-closed on missing fields):
+    # p_cal=ask+0.40*(pcons-ask); tau10-120; fav band ask>=0.60 needs raw
+    # pcons>=0.85; non-fav raw pcons>=0.80; calibrated edge>=0.03;
+    # spread<=0.05; ask<=0.92; no BTC at ask>=0.16 (BTC stake weighted
+    # max10% of equity, enforced at sizing). Cluster cap + cashout
+    # revalidation below. Paper only; live copy closed; unproven.
     try:
-        if str(r.get("coin","")).lower() in ("btc",""): return (True,"btc_excluded")
-        ask=float(r["ask"]); tau=float(r["tau"]); pc=float(r["pcons_side"])
-        if not (15<=tau<=80): return (True,"tau_outside_15_80")
-        if not (0.16<=ask<=0.92): return (True,"ask_outside_16_92")
-        if pc<0.80: return (True,"pcons<0.80")
-        if pc-ask<0.03: return (True,"edge<0.03")
-        if r.get("spread") is not None and float(r["spread"])>0.05: return (True,"spread>0.05")
-        return (False,"tickwise_nov28_pass")
+        coin = str(r.get("coin", "")).lower()
+        if not coin: return (True, "fail_closed_missing")
+        ask = float(r["ask"]); tau = float(r["tau"]); pc = float(r["pcons_side"])
+        p_cal = _p_cal(ask, pc)
+        r["p_cal"] = round(p_cal, 4); r["pcons_raw"] = pc
+        if not (10 <= tau <= 120): return (True, "tau_outside_10_120")
+        if ask > 0.92: return (True, "ask>0.92")
+        if coin == "btc" and ask >= 0.16: return (True, "btc_ask>=16c")
+        if ask >= 0.60:
+            if pc < 0.85: return (True, "fav_raw_pcons<0.85")
+        elif pc < 0.80:
+            return (True, "raw_pcons<0.80")
+        if p_cal - ask < 0.03: return (True, "calibrated_edge<0.03")
+        if r.get("spread") is not None and float(r["spread"]) > 0.05:
+            return (True, "spread>0.05")
+        return (False, "tickwise_calibrated_dec27_pass")
     except Exception:
-        return (True,"fail_closed_missing")
+        return (True, "fail_closed_missing")
+
+def _cluster_skip(st, r):
+    """Cluster cap: 1 fill/window; a 2nd only as an independent offset
+    (different coin, opposite side to the first fill); never a 3rd.
+    Counts open fills plus attempted/settled keys for this window."""
+    win = r.get("window")
+    fills = [x for x in st.get("open", {}).values() if x.get("window") == win]
+    seen = {f"{x.get('coin')}:{x.get('side')}" for x in fills}
+    for k in list(st.get("attempted", [])) + list(st.get("settled_keys", [])):
+        parts = str(k).split(":")
+        if len(parts) >= 3 and parts[0] == str(win):
+            seen.add(f"{parts[1]}:{parts[2]}")
+    n = max(len(fills), len(seen))
+    if n == 0: return (False, "cluster_first")
+    if n >= 2: return (True, "cluster_cap_max2")
+    first = fills[0] if fills else None
+    if first is not None:
+        if str(first.get("coin", "")).lower() != str(r.get("coin", "")).lower() \
+                and first.get("side") != r.get("side"):
+            return (False, "cluster_independent_offset")
+        return (True, "cluster_cap_1_per_window")
+    # First fill already settled/attempted: identity only in seen set.
+    only = next(iter(seen), ":")
+    coin0, _, side0 = only.partition(":")
+    if coin0.lower() != str(r.get("coin", "")).lower() and side0 != r.get("side"):
+        return (False, "cluster_independent_offset")
+    return (True, "cluster_cap_1_per_window")
+
+def _cashout_revalidate(pos, bid, tau, fresh_pcons_side):
+    """Cashout revalidation: no cashout on stale entry math. Recompute
+    p_cal at the fresh bid/pcons; cash out only if calibrated value no
+    longer beats the bid by >=3c (edge gone) inside tau10-120. Missing
+    fresh data = hold to settle (fail-closed). No auto-cashout path is
+    enabled in this build; this guards any future/manual cashout."""
+    try:
+        bid = float(bid); tau = float(tau); pc = float(fresh_pcons_side)
+        if not (10 <= tau <= 120): return (False, "cashout_tau_outside_10_120_hold")
+        p_cal = _p_cal(bid, pc)
+        if p_cal - bid >= 0.03: return (False, "cashout_edge_survives_hold")
+        return (True, "cashout_revalidated_edge_gone")
+    except Exception:
+        return (False, "cashout_fail_closed_hold")
+
 def _osc_shadow_log(r):
     # Once per coin/side/window; seen-map pruned to last hour.
     try:
@@ -719,8 +775,9 @@ def load_approvals(st):
 _LIVE_EXEC = [None]
 _LIVE_BLOCK_LOG = [0.0]
 def live_enabled():
-    A.load_cfg()
-    return bool(A.CFG.get("live_enabled")) and not A.CFG.get("paper")
+    # Dec27 paper only: live copy closed, unproven. Config cannot reopen
+    # live in this build; a future proven build must remove this fence.
+    return False
 def live_blocked_reason():
     """None if live orders may be attempted; else why they must not be.
     Credentials are env/.env only - never read from repo files."""
@@ -1130,6 +1187,15 @@ def maybe_fill(st, rows, lst=None):
     cands = [r for r in cands if not r.get("_all_terms_skip")
              and (r.get("tier") != "bill_bar_mid"
                   or (110 <= r["tau"] <= 180 and r.get("bar_shape") != "flippy"))]
+    # Dec27: calibrated-gate pass is itself a paper candidate (tau10-120
+    # is wider than the old judge tiers); bar veto still binds.
+    _have = {id(r) for r in cands}
+    for r in rows:
+        if id(r) in _have or r.get("bar_action") == "veto": continue
+        _skip, _why = _all_terms_live_skip(r)
+        if not _skip:
+            r["verdict"] = "TEST-SMALL"; r["tier"] = r.get("tier") or "tickwise_calibrated"
+            cands.append(r)
     cands.sort(key=lambda r: (-r["learn_rank"], -(r["score"] or 0), r["ask"]))
     for r in rows:
         _m = r.get("learn_mult", 1.0)
@@ -1192,6 +1258,10 @@ def maybe_fill(st, rows, lst=None):
                 log(f"REENTRY-CAP skip {r['coin']} {r['side']} window {r['window']} already {len(_prior)} fills same coin/side/window (cap {MAX_SAME_COIN_SIDE_WINDOW_FILLS})")
             continue
         if now - st["last_fill_ts"].get(f"{r['coin']}:{r['side']}", 0) < 30: continue
+        _cskip, _cwhy = _cluster_skip(st, r)
+        if _cskip:
+            log(f"CLUSTER-CAP skip {r['coin']} {r['side']} window {r['window']} {_cwhy}")
+            continue
         open_stake = sum(x["stake"] for x in st["open"].values())
         coin_stake = sum(x["stake"] for x in st["open"].values() if x["coin"] == r["coin"])
         dir_window_stake = sum(x["stake"] for x in st["open"].values()
@@ -1205,6 +1275,8 @@ def maybe_fill(st, rows, lst=None):
         if r["verdict"] == "TEST-SMALL" or r["bar_action"] == "test_small": mult *= 0.5
         mult *= r.get("learn_mult", 1.0)
         stake = round(float(r["_approval"]["stake"]),2) if r.get("_approval") else round(base * mult, 2)
+        if str(r["coin"]).lower() == "btc":  # BTC weighted max10% of equity
+            stake = min(stake, round(0.10 * st["equity"], 2))
         sync_bank(st)
         if stake > st["cash"]:  # unlimited fills/window, cash-limited only
             log(f"CAP skip {r['coin']} {r['side']} ${stake} dir_window ${dir_window_stake:.2f} coin_window ${coin_window_stake:.2f} equity ${st['equity']:.2f}")
