@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KnightHand — Download for Windows, macOS &amp; Linux</title>
-<meta name="description" content="KnightHand: Bill &amp; Ted Polymarket 5-minute trader desktop app (Paper + Live). Download the Windows installer, macOS .dmg, or Linux AppImage/.deb.">
+<meta name="description" content="KnightHand: Tickwise Nov28 Polymarket paper trader desktop app — live copy closed. Download the Windows installer, macOS .dmg, or Linux AppImage/.deb.">
 <link rel="icon" href="../knighthand/assets/icon.png">
 <style>
   :root{--navy:#071126;--navy2:#0b1b3d;--gold:#d4af37;--gold2:#f0d47a;--ink:#e8edf7;--muted:#9fb0cc;--card:#0d2148;--line:#1e3a6e;--red:#ff7a7a}
@@ -43,7 +43,7 @@
   <header>
     <img src="../knighthand/assets/icon.png" alt="KnightHand icon">
     <h1>Knight<span class="gold">Hand</span></h1>
-    <p class="tag">Bill &amp; Ted Polymarket 5-minute trader — Paper + Live desktop app</p>
+    <p class="tag">Tickwise Nov28 Polymarket paper trader — live copy closed</p>
   </header>
 
   <div class="downloads">
@@ -71,49 +71,18 @@
     </div>
   </div>
 
-  <section>
-    <h2>What it is</h2>
-    <p>KnightHand is the desktop app for the Polymarket 5-minute up/down trader
-    (BTC, ETH, SOL, XRP, DOGE, BNB, HYPE): streaming bars, bank / W-L, open
-    positions, fills &amp; settlements, learning loop, pause/voice/mode controls. Fresh installs are viewer-only — no trader auto-spawn, voice off; trading is explicit opt-in (KNIGHTHAND_TRADER=1)
-    and a tray icon. <strong>Polymarket Paper</strong> and <strong>Polymarket
-    Live</strong> tabs have full parity. The trader is bundled — the app seeds it
-    into a writable folder and launches it for you.</p>
-  </section>
+  <section><h2>What it is — Tickwise Nov28 (1.4.0)</h2><p>KnightHand desktop app for Tickwise Nov28 Polymarket 5-minute paper trading: ETH, SOL, XRP, DOGE, BNB, HYPE only (<strong>BTC excluded</strong>), tau 15–80s, pcons ≥ 0.80, ask 16–92c (<strong>dirt under 16c removed</strong>), edge ≥ 3c, stake 10%, unlimited fills per window cash-limited, hold to settle. Fresh installs are viewer-only; trader is explicit opt-in.</p></section>
 
-  <section>
-    <h2>All-terms update</h2>
-    <p>The bundled trader now runs the <strong>all-terms gate</strong>:
-    auto candidates fill only if <code>osc &gt;= 0.05</code>, the bar shape
-    is not <code>flippy</code>, <code>edge &lt; 0</code>
-    (<code>gate_prob &lt; ask</code>), and the coin is not BTC. Manual
-    approvals bypass the gate; missing fields fail open. Skipped
-    candidates log to <code>osc_shadow.jsonl</code> and every candidate
-    shadow-books to <code>candidate_shadow.jsonl</code> for paper testing
-    in conjunction (shadow books never place orders). This was the best
-    all-terms setup from a 1,559,727-combo search over 428 joined settled
-    trades (backtested ~112 fills/day); forward proof is in progress and
-    it is not a guarantee of profit.</p>
-  </section>
+  <section><h2>Verify your download</h2><p>Every release includes <a href="https://github.com/mknight2690-sys/trading-dashboard/releases/download/knighthand-latest/SHA256SUMS.txt">SHA256SUMS.txt</a> — hash-pin your installer against it before running.</p></section>
 
-  <section class="risk">
-    <h2>Real-money risk — live is enabled by default</h2>
-    <ul>
-      <li>The shipped config has <strong>live trading ENABLED</strong>. Once you add
-      Polymarket credentials, it places <strong>real orders with real money</strong>.</li>
-      <li>With <strong>no credentials</strong> it fails safe: LIVE BLOCKED, no orders placed, nothing faked.</li>
-      <li>Want paper first? Use the Mode button in the app, or set
-      <code>"live_enabled": false, "paper": true</code> in the trader <code>config.json</code>.</li>
-      <li>Nothing here guarantees profit. 5-minute binary markets can lose the full stake.</li>
-    </ul>
-  </section>
+  <section class="risk"><h2>Paper only — live copy closed</h2><ul><li>This build ships <strong>paper by default and live mode fenced off</strong>. Live copy is closed until clean forward proof + explicit clear.</li><li>Unproven forward. Nothing guarantees profit; 5-minute binary markets can lose the full stake.</li></ul></section>
 
   <section>
     <h2>Requirements</h2>
     <ul>
       <li><strong>Python 3</strong> on your PATH (<code>python3 --version</code> / <code>py --version</code>).
       On first run the app installs the trader's Python dependencies automatically.</li>
-      <li>For live trading: Polymarket credentials in the trader folder's
+      <li>Credentials are not needed for paper; do not add live credentials to this build: in the trader folder's
       <code>.env</code> (environment variables only — never commit them).
       Use the app's <em>Open trader folder</em> control to find it.</li>
       <li>Internet connection for Polymarket market data.</li>

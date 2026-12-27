@@ -74,20 +74,16 @@ jobs:
         run: |
           ls -lh installers/
           cat > notes.md <<'NOTES'
-          KnightHand desktop installers — Windows (.exe), macOS (.dmg, Apple Silicon + Intel) and Linux x64 (.AppImage + .deb), built by GitHub Actions from this repo.
-
-          - **Live trading is ENABLED by default.** With Polymarket credentials in the trader `.env` it places real orders with real money. With no credentials it fails safe and places no orders. Paper mode: Mode button in the app, or `"live_enabled": false, "paper": true` in trader `config.json`.
-          - Requires Python 3 on PATH (the app launches the bundled trader and installs its Python deps on first run).
-          - Installers are **unsigned**: Windows SmartScreen -> "More info" -> "Run anyway". macOS: right-click the app -> Open (Gatekeeper), or `xattr -dr com.apple.quarantine /Applications/KnightHand.app`.
-          - Linux AppImage: `chmod +x KnightHand-Linux-x64.AppImage && ./KnightHand-Linux-x64.AppImage` (needs FUSE; without it use `./KnightHand-Linux-x64.AppImage --appimage-extract-and-run`). Debian/Ubuntu: `sudo apt install ./KnightHand-Linux-x64.deb`.
-          - All-terms update: auto fills only if osc >= 0.05, bar shape is not flippy, edge < 0 (gate_prob < ask), and coin is not BTC. Manual approvals bypass; missing fields fail open; skips/shadow books log to osc_shadow.jsonl / candidate_shadow.jsonl (shadow never orders). Best all-terms setup from a 1,559,727-combo search over 428 joined settled trades (backtested ~112 fills/day); forward proof in progress, not a guarantee.
-          - Fresh installs are viewer-only: no trader auto-spawn, voice/sound off; trading is explicit opt-in (KNIGHTHAND_TRADER=1 or "trader_autostart": true; KNIGHTHAND_NO_TRADER=1 hard-disables).
-          - Nothing here guarantees profit. 5-minute binary markets can lose the full stake.
-
+          KnightHand 1.4.0 Tickwise Nov28 installers — Windows (.exe), macOS (.dmg Apple Silicon + Intel), Linux x64 (.AppImage + .deb).
+          - Tickwise Nov28 matched: ETH/SOL/XRP/DOGE/BNB/HYPE only (BTC excluded), tau15-80, pcons>=0.80, 0.16<=ask<=0.92 (dirt under 16c removed), edge>=0.03, stake 10%, unlimited fills/window cash-limited, hold to settle.
+          - PAPER by default. Live copy is CLOSED; live mode is fenced off in this build. Unproven forward, can lose all, no profit guarantee.
+          - Fresh installs viewer-only, trader opt-in. Python 3 required. Unsigned installers.
+          - Verify downloads against SHA256SUMS.txt in this release.
           Download page: https://mknight2690-sys.github.io/trading-dashboard/download/
           NOTES
           # Rolling release: replace any previous one so asset URLs stay stable.
           gh release delete knighthand-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          (cd installers && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
           gh release create knighthand-latest installers/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "KnightHand installers (latest)" \

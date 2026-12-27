@@ -1,6 +1,6 @@
 {
   "author": "Bill Knight & Ted Knight",
-  "description": "KnightHand - Bill & Ted Polymarket 5-minute trader (Paper + Live)",
+  "description": "KnightHand - Tickwise Nov28 Polymarket paper trader (live copy closed)",
   "devDependencies": {
     "electron": "33.4.11",
     "electron-builder": "24.13.3"
@@ -15,7 +15,7 @@
     "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
     "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never"
   },
-  "version": "1.3.0",
+  "version": "1.4.0",
   "build": {
     "appId": "com.knighthand.trader",
     "productName": "KnightHand",
@@ -98,7 +98,7 @@
       ],
       "icon": "assets/icon.png",
       "category": "Finance",
-      "synopsis": "Bill & Ted Polymarket 5-minute trader (Paper + Live)",
+      "synopsis": "KnightHand - Tickwise Nov28 Polymarket paper trader (live copy closed)",
       "maintainer": "Bill Knight <mknight2690-sys@users.noreply.github.com>",
       "executableName": "knighthand",
       "artifactName": "KnightHand-Linux-x64.${ext}"

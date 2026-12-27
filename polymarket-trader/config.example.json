@@ -1,11 +1,11 @@
 {
  "kill": false,
  "trader_autostart": false,
- "paper": false,
- "live_enabled": true,
+ "paper": true,
+ "live_enabled": false,
  "live_stake_cap_usd": 1000.0,
- "edge": 0.02,
- "stake_pct": 0.05,
+ "edge": 0.03,
+ "stake_pct": 0.1,
  "max_window_stake_pct": 0.25,
  "voice": false,
  "sound": false,
@@ -15,7 +15,7 @@
   "hype": 0.02
  },
  "prob_floor": 0.55,
- "max_same_side": 3,
+ "max_same_side": 999,
  "paper_fee_rate": 0.01,
  "fee_rate": 0.01,
  "coin_fee_rate": {
@@ -27,40 +27,19 @@
  "lean_fav_min_pct": 60,
  "lean_cheap_ask_max": 0.16,
  "lean_opp_block_pct": 90,
- "longshot_ask_min": 0.05,
- "longshot_ask_max": 0.16,
- "longshot_prob_min": 0.8,
- "longshot_edge_min": 0.08,
  "paper_bank_usd": 95,
  "paper_epoch": 6,
- "longshot_only": true,
  "hold_to_settlement": true,
  "paper_order_latency_s": 1.2,
  "paper_depth_haircut": 0.3,
- "longshot_opp_max": 0.9,
- "longshot_shrink_min": 0.45,
- "longshot_shrink_btc_min": 0.52,
- "longshot_shrink_edge_min": 0.08,
- "dirt_ask_min": 0.05,
- "dirt_ask_max": 0.16,
- "dirt_prob_min": 0.8,
- "dirt_opp_max": 0.92,
- "nov28_ask_max": 0.16,
  "nov28_prob_min": 0.8,
  "nov28_edge_min": 0.2,
- "dirt_tau_min": 35,
- "dirt_tau_max": 90,
  "osc_score_min": 0,
  "judgment_enabled": true,
  "judgment_test_mult": 0.5,
  "seven_mid_enabled": true,
  "seven_fav_enabled": false,
  "nov28_mode_enabled": true,
- "nov28_better_main_book": "Seven main book = Nov28 Tickwise continuous pcons(TWAP60) both-sides bands PLUS knight judgment/bar intuition/memory/autonomy/mid-fav, profitable edges only",
- "nov28_cadence": "1s dirt monitor both sides + 1s watcher dirt/mid/fav + LLM marks; continuous evaluation tau35-80",
- "nov28_tiers": "dirt .05-.16 pcons>=.80 opp<.92 edge>=.03 stacked1.5x cap7.5%; mid .35-<.60 pcons>=.90 edge>=.08 1.0x; fav .60-.92 pcons>=.97 edge>=.03 0.5x; spread<=.05; edge=pcons-ask-fee",
- "nov28_judgment_on_top": "mid/fav prob>=.90 score>=8 bar confluence osc>=0 opp<.92; dirt autonomy tau35-90, nov28 tag only tau35-80 predicate; bar intuition/memory retained",
- "nov28_banned": "gap .16-.35 and tau<35 banned unless forward test proves them (halves+slip); ask<.05/>.92; Nov28 wholesale",
  "bar_honor_enabled": true,
  "bill_scale_past_cap": {
   "enabled_when_live": true,
@@ -80,40 +59,33 @@
  "automation": {
   "enabled": true,
   "auto_fill": true,
-  "learning": true,
-  "hard_disabled_tiers": [
-   "seven_fav",
-   "seven_fav_early"
+  "live_copy_closed": true,
+  "tickwise_nov28_gate": "tau15-80 pcons>=0.80 0.16<=ask<=0.92 edge>=0.03 spread<=0.05 no BTC unlimited/window cash-limited"
+ },
+ "tickwise_nov28": {
+  "coins": [
+   "ETH",
+   "SOL",
+   "XRP",
+   "DOGE",
+   "BNB",
+   "HYPE"
   ],
-  "same_side_window_cap_pct": 0.05,
-  "same_coin_side_window_max_fills": 2,
-  "total_open_cap_pct": 0.25,
-  "per_coin_cap_pct": 0.1,
-  "per_coin_window_cap_pct": 0.05,
-  "cooldown_s": 30,
-  "opposite_side_same_coin_window_banned": true,
-  "all_terms_gate": {
-   "enforced_in_code": true,
-   "osc_min": 0.05,
-   "exclude_bar_shape": "flippy",
-   "edge_max_exclusive": 0,
-   "edge_definition": "gate_prob - ask",
-   "exclude_coins": [
-    "btc"
-   ],
-   "manual_approvals_bypass": true,
-   "missing_fields_fail_open": true,
-   "skip_log": "osc_shadow.jsonl",
-   "shadow_log": "candidate_shadow.jsonl",
-   "note": "Dec18 best all-terms setup, 1,559,727-combo search over 428 joined settled trades, backtested ~112 fills/day; forward proof in progress, not a guarantee. Editing these values does not change the code-enforced gate."
-  },
-  "score_fence_max_exclusive": 7,
-  "bill_bar_mid_tau": [
-   110,
-   180
+  "btc_excluded": true,
+  "tau": [
+   15,
+   80
   ],
-  "never_disable_tiers": [
-   "bill_bar_fav_early"
-  ]
+  "pcons_min": 0.8,
+  "ask_min": 0.16,
+  "ask_max": 0.92,
+  "edge_min": 0.03,
+  "spread_max": 0.05,
+  "stake_pct": 0.1,
+  "unlimited_fills_per_window_cash_limited": true,
+  "best_side_per_coin": true,
+  "one_attempt_per_market": true,
+  "hold_to_settle": true,
+  "live_copy_closed": true
  }
 }

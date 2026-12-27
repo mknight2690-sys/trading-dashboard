@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Bill Knight bet hand. the operator Dec17 01:22 EST: all bots off, Bill watches
-bars and bets himself. Live is ENABLED by default (config
-live_enabled=true, paper=false): fills are real FOK market orders sized
+bars and bets himself. Tickwise Nov28 PAPER by default (config live_enabled=false, paper=true); live copy CLOSED: fills are real FOK market orders sized
 from the live wallet bank. With no credentials in env/.env the hand fails
 safe - it scans and reports LIVE BLOCKED but places NO orders and never
 fakes a live fill as paper. Select paper with live_enabled=false +
@@ -39,15 +38,7 @@ per-tier/score-band/ask-band/bar-shape/coin stats in bill_learning.json;
 hourly evidence-only review ranks best shapes first (caps bind, never
 force), half-stakes losing groups, probation tiers die if their next
 20 settles ROI<=0. Voice/badge only when adjustments change.
-Dec18 all-terms gate: auto candidates fill ONLY if osc>=0.05 AND
-bar_shape!=flippy AND edge<0 (gate_prob<ask) AND coin!=BTC. Best
-all-terms setup from a 1,559,727-combo search over 428 joined settled
-trades (n197, roi1 +11.3% joined / +12.3% live subset, ~112 fills/day
-backtested); forward proof in progress, not a guarantee. Manual
-approvals bypass; missing osc/shape/edge fails open. Skips log to
-osc_shadow.jsonl; candidate_shadow.jsonl shadow-books every pre-fence
-candidate (matt_combo, score_tau, score_tau_or_osc, all_terms,
-all_terms_consist) for paper testing in conjunction - never orders.
+Tickwise Nov28 gate Dec27: tau15-80 pcons>=0.80 0.16<=ask<=0.92 edge>=0.03 no BTC unlimited/window cash-limited. Paper default, live copy closed.
 """
 import json, os, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
@@ -97,35 +88,22 @@ def bill_announce(text):
 
 
 def _all_terms_live_skip(r):
-    # Dec18 all-terms gate (best all-terms, 1,559,727-combo search,
-    # 428 joined settled): auto-fill ONLY if osc>=0.05 AND
-    # bar_shape!=flippy AND edge<0 (gate_prob<ask) AND coin!=BTC
-    # (n197 roi1+11.3% joined, live86/+12.3%, ~112 fills/day
-    # backtested; forward proof in progress, not a guarantee).
-    # Manual approvals bypass (added after this filter).
-    # Missing/None/non-numeric osc/shape/edge fails OPEN (never
-    # starve on missing fields); reason returned for shadow log.
-    # Returns (skip_bool, reason).
+    # Tickwise Nov28 matched (Matt Dec27 2026): tau15-80, pcons>=0.80,
+    # 0.16<=ask<=0.92 (dirt<16c removed), edge=pcons-ask>=0.03,
+    # spread<=0.05, coins ETH/SOL/XRP/DOGE/BNB/HYPE only (BTC excluded),
+    # unlimited fills/window cash-limited, best side/coin, one attempt/market.
+    # Fail-closed on missing fields. Live copy closed; paper default.
     try:
-        osc = r.get("osc"); shape = r.get("bar_shape")
-        gate = r.get("gate_prob"); ask = r.get("ask")
-        edge = r.get("edge")
-        if edge is None and gate is not None and ask is not None:
-            edge = round(float(gate) - float(ask), 3)
-        if osc is None or shape is None or edge is None:
-            return (False, "fail_open_missing")
-        if float(osc) < 0.05:
-            return (True, "osc<0.05")
-        if shape == "flippy":
-            return (True, "flippy")
-        if float(edge) >= 0:
-            return (True, "edge>=0")
-        if str(r.get("coin", "")).lower() == "btc":
-            return (True, "btc")
-        return (False, "all_terms_pass")
+        if str(r.get("coin","")).lower() in ("btc",""): return (True,"btc_excluded")
+        ask=float(r["ask"]); tau=float(r["tau"]); pc=float(r["pcons_side"])
+        if not (15<=tau<=80): return (True,"tau_outside_15_80")
+        if not (0.16<=ask<=0.92): return (True,"ask_outside_16_92")
+        if pc<0.80: return (True,"pcons<0.80")
+        if pc-ask<0.03: return (True,"edge<0.03")
+        if r.get("spread") is not None and float(r["spread"])>0.05: return (True,"spread>0.05")
+        return (False,"tickwise_nov28_pass")
     except Exception:
-        return (False, "fail_open_error")
-
+        return (True,"fail_closed_missing")
 def _osc_shadow_log(r):
     # Once per coin/side/window; seen-map pruned to last hour.
     try:
@@ -261,7 +239,7 @@ HARD_DISABLED_TIERS = ("seven_fav", "seven_fav_early")
 NEVER_DISABLE_TIERS = ("bill_bar_fav_early",)
 # Audit Dec17: cap same coin/side/window re-entries at 2 fills. The BNB Up
 # triple re-entry in one window turned one wrong read into three losses.
-MAX_SAME_COIN_SIDE_WINDOW_FILLS = 2
+MAX_SAME_COIN_SIDE_WINDOW_FILLS = 1  # one attempt/market; unlimited coins/window cash-limited
 
 def _score_band(s):
     s = s or 0
@@ -1149,16 +1127,14 @@ def maybe_fill(st, rows, lst=None):
         r["_all_terms_skip"] = _skip; r["_all_terms_reason"] = _why
         if _skip:
             _osc_shadow_log(r)
-    cands = [r for r in cands if r["learn_mult"] > 0
-             and (r.get("score") or 0) < 7
-             and not r.get("_all_terms_skip")
+    cands = [r for r in cands if not r.get("_all_terms_skip")
              and (r.get("tier") != "bill_bar_mid"
                   or (110 <= r["tau"] <= 180 and r.get("bar_shape") != "flippy"))]
     cands.sort(key=lambda r: (-r["learn_rank"], -(r["score"] or 0), r["ask"]))
     for r in rows:
         _m = r.get("learn_mult", 1.0)
         if r["verdict"] == "TEST-SMALL" or r["bar_action"] == "test_small": _m *= 0.5
-        r["suggested_stake"] = round(max(1.0, 0.05*st["equity"]) * _m, 2)
+        r["suggested_stake"] = round(max(1.0, 0.10*st["equity"]), 2)
     _now=A.synced_now(); _w=int(_now); _w-=_w%300; write_candidates(st, rows, window=_w, tau=_w+300-_now)
     if True:  # automation ON + Bill manual approvals both honored
         apprs=load_approvals(st if lst is None else {**st, "consumed_approvals": list(st.get("consumed_approvals", [])) + list(lst.get("consumed_approvals", []))}); approved=[]
@@ -1222,7 +1198,7 @@ def maybe_fill(st, rows, lst=None):
                                if x.get("window") == r["window"] and x["side"] == r["side"])
         coin_window_stake = sum(x["stake"] for x in st["open"].values()
                                 if x.get("window") == r["window"] and x["coin"] == r["coin"])
-        base = max(1.0, 0.05 * st["equity"])
+        base = max(1.0, 0.10 * st["equity"])  # Tickwise stake 10%
         mult = 1.0
         if r["tier"] in ("seven_fav", "seven_fav_early", "bill_favhi", "bill_bar_fav_early"): mult = 0.5  # Dec17 08:55 audit: bar_fav_early ROI+1.4% n119 marginal, half-stake probation
         if r["band"] == "dirt" and ((r["gate_prob"] or 0) >= 0.80 or r.get("tier") in ("bill_bar_mid","bill_bar_fav_early","bill_mid_early","bill_favhi")) and (r["pcons_side"] or 0) >= 0.80 and 0.10 <= r["ask"] <= 0.16: mult = 1.5
@@ -1230,11 +1206,7 @@ def maybe_fill(st, rows, lst=None):
         mult *= r.get("learn_mult", 1.0)
         stake = round(float(r["_approval"]["stake"]),2) if r.get("_approval") else round(base * mult, 2)
         sync_bank(st)
-        if (open_stake + stake > 0.25 * st["equity"]
-                or coin_stake + stake > 0.10 * st["equity"]
-                or dir_window_stake + stake > 0.05 * st["equity"]  # Dec17 08:55: 4 correlated Down -10% bank one window; same-side/window cap 10%->5%
-                or coin_window_stake + stake > 0.05 * st["equity"]
-                or stake > st["cash"]):
+        if stake > st["cash"]:  # unlimited fills/window, cash-limited only
             log(f"CAP skip {r['coin']} {r['side']} ${stake} dir_window ${dir_window_stake:.2f} coin_window ${coin_window_stake:.2f} equity ${st['equity']:.2f}")
             continue
         key = f"{r['window']}:{r['coin']}:{r['side']}:{int(now*1000)}"

@@ -369,7 +369,7 @@ ipcMain.handle('openFolder', () => shell.openPath(TRADER));
    shipped default; selecting Paper sets live_enabled=false + paper=true. */
 ipcMain.handle('mode', (e, live) => {
   const p = path.join(TRADER, 'config.json'); const cfg = readJson('config.json') || {};
-  cfg.live_enabled = !!live; cfg.paper = !live;
+  cfg.live_enabled = false; cfg.paper = true; /* live copy closed Dec27: paper only */
   fs.writeFileSync(p + '.tmp', JSON.stringify(cfg, null, 1)); fs.renameSync(p + '.tmp', p);
   push(); return true;
 });
