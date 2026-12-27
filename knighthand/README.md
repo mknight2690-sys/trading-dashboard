@@ -1,6 +1,6 @@
 # KnightHand — Polymarket Paper + Live
 
-> **KnightHand 1.5.0 — Tickwise calibrated Dec27: calibrated pcons p_cal=ask+0.40*(pcons-ask), tau10-120, fav band ask>=0.60 raw pcons>=0.85, cluster cap 1/window unless independent offset max2, cashout revalidation, no BTC ask>=16c (BTC weighted max10%), paper only, live copy closed, unproven, can lose all.** This banner supersedes any older live-default/Nov28 text below.
+> **KnightHand 1.6.0 — Tickwise calibrated Dec27 dollar market: p_cal=ask+0.40*(pcons-ask), tau10-120, ask16-92c, raw pcons>=0.70, fav ask>=0.60 raw>=0.85 p_cal>=0.70 edge>=0.03, mid/low p_cal>=0.45 edge>=0.05, cluster cap 1/window unless independent offset max2, cashout revalidation, BTC excluded, dollar market orders max($1,5% bank) floor fractional shares no 5-share choke weighted max10%, paper only, live copy closed, unproven, can lose all.** This banner supersedes any older live-default/Nov28 text below.
 
 
 KnightHand is the Bill & Ted Electron desktop app for the Polymarket

@@ -38,7 +38,7 @@ per-tier/score-band/ask-band/bar-shape/coin stats in bill_learning.json;
 hourly evidence-only review ranks best shapes first (caps bind, never
 force), half-stakes losing groups, probation tiers die if their next
 20 settles ROI<=0. Voice/badge only when adjustments change.
-Tickwise calibrated gate Dec27: calibrated pcons p_cal=ask+0.40*(pcons-ask), tau10-120, fav band ask>=0.60 raw pcons>=0.85, cluster cap 1/window unless independent offset max2, cashout revalidation, no BTC ask>=16c (BTC weighted max10%), paper only, live copy closed, unproven, can lose all.
+Tickwise calibrated gate Dec27: calibrated pcons p_cal=ask+0.40*(pcons-ask), tau10-120, fav band ask>=0.60 raw pcons>=0.85, cluster cap 1/window unless independent offset max2, cashout revalidation, BTC excluded, dollar market orders max($1,5% bank) floor fractional no 5-share choke weighted max10%, paper only, live copy closed, unproven, can lose all.
 """
 import json, os, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
@@ -92,26 +92,29 @@ def _p_cal(ask, pcons):
     return ask + 0.40 * (pcons - ask)
 
 def _all_terms_live_skip(r):
-    # Tickwise calibrated Dec27 gate (fail-closed on missing fields):
-    # p_cal=ask+0.40*(pcons-ask); tau10-120; fav band ask>=0.60 needs raw
-    # pcons>=0.85; non-fav raw pcons>=0.80; calibrated edge>=0.03;
-    # spread<=0.05; ask<=0.92; no BTC at ask>=0.16 (BTC stake weighted
-    # max10% of equity, enforced at sizing). Cluster cap + cashout
-    # revalidation below. Paper only; live copy closed; unproven.
+    # Tickwise calibrated Dec27 dollar-market gate (fail-closed):
+    # p_cal=ask+0.40*(pcons-ask); tau10-120; ask16-92c; BTC excluded;
+    # raw>=0.70; fav ask>=0.60 raw>=0.85 p_cal>=0.70 edge>=0.03;
+    # mid/low p_cal>=0.45 edge>=0.05; spread<=0.05. Dollar market
+    # orders max($1,5% bank) floor, fractional, no 5-share choke,
+    # weighted max10% at sizing. Paper only; live copy closed.
     try:
         coin = str(r.get("coin", "")).lower()
-        if not coin: return (True, "fail_closed_missing")
+        if coin not in ("eth","sol","xrp","doge","bnb","hype"):
+            return (True, "coin_excluded")
         ask = float(r["ask"]); tau = float(r["tau"]); pc = float(r["pcons_side"])
         p_cal = _p_cal(ask, pc)
         r["p_cal"] = round(p_cal, 4); r["pcons_raw"] = pc
         if not (10 <= tau <= 120): return (True, "tau_outside_10_120")
-        if ask > 0.92: return (True, "ask>0.92")
-        if coin == "btc" and ask >= 0.16: return (True, "btc_ask>=16c")
+        if not (0.16 <= ask <= 0.92): return (True, "ask_outside_16_92c")
+        if pc < 0.70: return (True, "raw_pcons<0.70")
         if ask >= 0.60:
             if pc < 0.85: return (True, "fav_raw_pcons<0.85")
-        elif pc < 0.80:
-            return (True, "raw_pcons<0.80")
-        if p_cal - ask < 0.03: return (True, "calibrated_edge<0.03")
+            if p_cal < 0.70: return (True, "fav_p_cal<0.70")
+            if p_cal - ask - 0.01 < 0.03: return (True, "fav_edge<0.03")
+        else:
+            if p_cal < 0.45: return (True, "p_cal<0.45")
+            if p_cal - ask - 0.01 < 0.05: return (True, "calibrated_edge<0.05")
         if r.get("spread") is not None and float(r["spread"]) > 0.05:
             return (True, "spread>0.05")
         return (False, "tickwise_calibrated_dec27_pass")
@@ -1200,7 +1203,7 @@ def maybe_fill(st, rows, lst=None):
     for r in rows:
         _m = r.get("learn_mult", 1.0)
         if r["verdict"] == "TEST-SMALL" or r["bar_action"] == "test_small": _m *= 0.5
-        r["suggested_stake"] = round(max(1.0, 0.10*st["equity"]), 2)
+        r["suggested_stake"] = round(min(max(1.0, 0.05*st["equity"]), max(1.0, 0.10*st["equity"])), 2)
     _now=A.synced_now(); _w=int(_now); _w-=_w%300; write_candidates(st, rows, window=_w, tau=_w+300-_now)
     if True:  # automation ON + Bill manual approvals both honored
         apprs=load_approvals(st if lst is None else {**st, "consumed_approvals": list(st.get("consumed_approvals", [])) + list(lst.get("consumed_approvals", []))}); approved=[]
@@ -1268,15 +1271,17 @@ def maybe_fill(st, rows, lst=None):
                                if x.get("window") == r["window"] and x["side"] == r["side"])
         coin_window_stake = sum(x["stake"] for x in st["open"].values()
                                 if x.get("window") == r["window"] and x["coin"] == r["coin"])
-        base = max(1.0, 0.10 * st["equity"])  # Tickwise stake 10%
-        mult = 1.0
-        if r["tier"] in ("seven_fav", "seven_fav_early", "bill_favhi", "bill_bar_fav_early"): mult = 0.5  # Dec17 08:55 audit: bar_fav_early ROI+1.4% n119 marginal, half-stake probation
-        if r["band"] == "dirt" and ((r["gate_prob"] or 0) >= 0.80 or r.get("tier") in ("bill_bar_mid","bill_bar_fav_early","bill_mid_early","bill_favhi")) and (r["pcons_side"] or 0) >= 0.80 and 0.10 <= r["ask"] <= 0.16: mult = 1.5
-        if r["verdict"] == "TEST-SMALL" or r["bar_action"] == "test_small": mult *= 0.5
-        mult *= r.get("learn_mult", 1.0)
-        stake = round(float(r["_approval"]["stake"]),2) if r.get("_approval") else round(base * mult, 2)
-        if str(r["coin"]).lower() == "btc":  # BTC weighted max10% of equity
-            stake = min(stake, round(0.10 * st["equity"], 2))
+        # Dollar market orders: max($1,5% bank) floor, makeup weighting
+        # above floor (ETH/SOL, Down, ask16-35c: 3 traits10% 2=8% 1=6%
+        # 0=5%), fractional shares, no 5-share choke, max10% period.
+        _traits = (1 if str(r["coin"]).lower() in ("eth","sol") else 0) \
+            + (1 if r["side"] == "Down" else 0) \
+            + (1 if 0.16 <= float(r["ask"]) <= 0.35 else 0)
+        _pct = {3:0.10, 2:0.08, 1:0.06, 0:0.05}[_traits]
+        _cap = max(1.0, 0.10 * st["equity"])
+        stake = round(min(max(1.0, _pct * st["equity"]), _cap), 2)
+        if r.get("_approval"):
+            stake = round(min(float(r["_approval"]["stake"]), _cap), 2)
         sync_bank(st)
         if stake > st["cash"]:  # unlimited fills/window, cash-limited only
             log(f"CAP skip {r['coin']} {r['side']} ${stake} dir_window ${dir_window_stake:.2f} coin_window ${coin_window_stake:.2f} equity ${st['equity']:.2f}")
