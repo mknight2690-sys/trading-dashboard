@@ -18,6 +18,9 @@ BANKROLL = 15.40
 ASSETS = {"btc": "BTC-USD", "eth": "ETH-USD", "sol": "SOL-USD", "xrp": "XRP-USD",
           "doge": "DOGE-USD", "bnb": "BNB-USD", "hype": "HYPE-USD"}
 DUR = 300
+TENORS = (300, 900, 3600)  # INSTALLER-AUTO-1541 5m/15m/1h
+TENOR_SLUG = {300: "5m", 900: "15m", 3600: "1h"}
+BAND_STAKE = {"dirt":0.075,"mid":0.05,"fav":0.025,"honedfav":0.025,"gap":0.05,"late":0.025,"mid5":0.05,"favvol250":0.025,"opp95":0.025,"early_dirt":0.075,"early_mid":0.05,"early_fav":0.025}
 POLL = 3.0                 # seconds between evaluations
 LAT_RANGE = (1.0, 2.5)     # simulated order latency (s) -> book is RE-FETCHED after this delay
 SLIP_TICKS = 1             # FOK limit = decision ask + 1 tick
@@ -203,16 +206,16 @@ def prob_set(a, ws, end, t):
 
 # ------------------------------------------------------------------ polymarket public data
 MK = {}   # (asset, ws) -> market info
-def market(a, ws):
-    k = (a, ws)
+def market(a, ws, tenor=300):
+    k = (a, ws, tenor)
     if k in MK: return MK[k]
     if k in MK_MISS and now() - MK_MISS[k] < 20: return None
     try:
-        r = G(GAMMA, slug=f"{a}-updown-5m-{ws}")
+        r = G(GAMMA, slug=f"{a}-updown-{TENOR_SLUG[tenor]}-{ws}")
         if not r: MK_MISS[k] = now(); return None
         m = r[0]["markets"][0]; tok = json.loads(m["clobTokenIds"]); outs = json.loads(m["outcomes"])
         fs = m.get("feeSchedule") or {}
-        MK[k] = dict(asset=a, ws=ws, end=ws + DUR, slug=r[0]["slug"], q=m["question"], cid=m["conditionId"],
+        MK[k] = dict(asset=a, ws=ws, tenor=tenor, end=ws + tenor, slug=r[0]["slug"], q=m["question"], cid=m["conditionId"],
                      up=tok[outs.index("Up")], down=tok[outs.index("Down")],
                      fee=float(fs.get("rate", 0.05 if a == "btc" else 0.01)),
                      tick=float(m.get("orderPriceMinTickSize", 0.01)), minsz=float(m.get("orderMinSize", 5)))
@@ -279,34 +282,53 @@ def v_late_z(ctx):
 
 
 def v_nov28(ctx):
-    """Nov28 Tickwise TUNED3 bands (Dec22 Matt: three sections tuned more + WEED metric). WEED=mv_side_bp*(ask/pc) market-agreement confirmation; agree=ask/pc.
-    tau35-80, spread<=.05, dep>=10 shares at best ask, book age<=2s, pc=pcons(TWAP60),
-    edge=pcons-ask-fee, opp<.92 all bands:
-    dirt3 ask.05-.16 pc>=.50 edge<=.50 agree>=.15 stake7.5% (pc>=.80 dirt was adverse selection 0/3, tau30 0/17);
-    mid3 ask.25-<.60 pc>=.80 edge>=.03 mv_side>=9bp vol60>=50 WEED>=3 stake5%;
-    fav3 ask.55-.95 pc>=.80 edge>=-.02 vol60>=1000 WEED>=7 stake2.5% (vol60=BUY print shares
-    on outcome last60s, BTC/ETH liquidity effect per backtest). Gap .16-.25 banned.
-    Kill bar logged: first30 live settles ROI+1c<=0 pauses changed bands (Bill/Matt)."""
-    if not (35 <= ctx["tau"] <= 80): return None
+    """INSTALLER-AUTO-1541 current VPS Tickwise: all bands, tau20-120, tenors 5m/15m/1h.
+    late tau20-35 fav pc>=0.90; original/honed/gap/mid5/favvol250/opp95/spread07 tau35-80;
+    early dirt/mid/fav tau80-120. First source wins overlap (original>gap>mid5>favvol250>opp95>spread07>late, honed in its range)."""
+    tau = ctx["tau"]
+    if not (20 <= tau <= 120): return None
     best = None
     for side in ("Up", "Down"):
         bk = ctx["bk"][side]; opp = ctx["bk"]["Down" if side == "Up" else "Up"]
-        if not spread_ok(bk) or not opp.get("asks"): continue
+        if not bk.get("asks") or not bk.get("bids") or not opp.get("asks"): continue
         if bk.get("ts") and now() - bk["ts"] > 2: continue
-        ask = bk["asks"][0][0]; dep = sum(sz for px, sz in bk["asks"] if px == ask)  # VPS-1237 depth summed at best ask
+        ask = bk["asks"][0][0]
+        dep = sum(sz for px, sz in bk["asks"] if px <= ask + 1e-9)
         if dep < 10: continue
+        spread = ask - bk["bids"][0][0]
         pc = ctx["p"]["lo"] if side == "Up" else 1 - ctx["p"]["hi"]
         e = edge_net(pc, ask, ctx["rate"]); band = None
-        if opp["asks"][0][0] >= 0.92: continue
+        opp_ask = opp["asks"][0][0]
         mv_up = ctx.get("mv_up"); mv_side = (mv_up if side == "Up" else -mv_up) if mv_up is not None else None
         vol60 = (ctx.get("vol60") or {}).get(side)
         agree = (ask / pc) if pc > 0 else 0.0
         weed = (mv_side * agree) if mv_side is not None else None
-        if 0.55 <= ask <= 0.95 and pc >= 0.80 and e >= -0.02 and vol60 is not None and vol60 >= 1000 and weed is not None and weed >= 7: band = "fav"
-        elif 0.25 <= ask < 0.60 and pc >= 0.80 and e >= 0.03 and mv_side is not None and mv_side >= 9 and vol60 is not None and vol60 >= 50 and weed is not None and weed >= 3: band = "mid"
-        elif 0.05 <= ask <= 0.16 and pc >= 0.50 and e <= 0.50 and agree >= 0.15: band = "dirt"
+        fav = (0.55 <= ask <= 0.95 and pc >= 0.80 and e >= -0.02 and vol60 is not None and weed is not None and weed >= 7)
+        mid = (0.25 <= ask < 0.60 and pc >= 0.80 and mv_side is not None and vol60 is not None and vol60 >= 50 and weed is not None and weed >= 3)
+        dirt = (0.05 <= ask <= 0.16 and pc >= 0.50 and e <= 0.50 and agree >= 0.15)
+        if spread <= 0.05 + 1e-9 and opp_ask < 0.92:
+            if 80 < tau <= 120:
+                if fav and vol60 >= 1000: band = "early_fav"
+                elif mid and e >= 0.03 and mv_side >= 9: band = "early_mid"
+                elif dirt: band = "early_dirt"
+            elif 35 <= tau <= 80:
+                if fav and vol60 >= 1000: band = "fav"
+                elif 0.70 <= ask <= 0.80 and pc >= 0.80 and e >= -0.02: band = "honedfav"
+                elif mid and e >= 0.03 and mv_side >= 9: band = "mid"
+                elif dirt: band = "dirt"
+                elif 0.16 < ask < 0.25 and pc >= 0.80 and e >= 0.03 and mv_side is not None and mv_side >= 9 and vol60 is not None and vol60 >= 50 and weed is not None and weed >= 3: band = "gap"
+                elif 0.25 <= ask < 0.60 and pc >= 0.85 and e >= 0.05 and mv_side is not None and mv_side >= 5 and vol60 is not None and vol60 >= 50 and weed is not None and weed >= 3: band = "mid5"
+                elif fav and vol60 >= 250: band = "favvol250"
+            elif 20 <= tau < 35:
+                if 0.55 <= ask <= 0.95 and pc >= 0.90 and e >= -0.02 and vol60 is not None and vol60 >= 1000 and weed is not None and weed >= 7: band = "late"
+        if band is None and 35 <= tau <= 80 and spread <= 0.05 + 1e-9 and opp_ask < 0.95 and fav and vol60 >= 1000:
+            band = "opp95"
+        if band is None and 35 <= tau <= 80 and spread <= 0.07 + 1e-9 and opp_ask < 0.92 and e >= 0.05 and (dirt or (mid and mv_side >= 9) or (fav and vol60 >= 1000)):
+            band = "spread07"
+            ctx["nov28_stake_frac"] = 0.075 if dirt else 0.05 if mid else 0.025
         if band and (best is None or e > best[1]):
             best = (side, e, pc); ctx["nov28_band"] = band
+            if band != "spread07": ctx.pop("nov28_stake_frac", None)
     return best
 
 def v_blend(ctx):
@@ -703,16 +725,17 @@ def decide_and_fill(batch):
 
 def evaluate():
     t = now(); active = []
-    for a in ASSETS:
-        ws = int(t) // DUR * DUR
-        m = market(a, ws)
-        market(a, ws + DUR)           # prefetch next window
-        if m and m["ws"] <= t < m["end"]: active.append(m)
+    for tenor in TENORS:  # INSTALLER-AUTO-1541
+        for a in ASSETS:
+            ws = int(t) // tenor * tenor
+            if ws + tenor - t > 180: continue  # judge lead-in only, tau<=180 fetch
+            m = market(a, ws, tenor)
+            if m and m["ws"] <= t < m["end"]: active.append(m)
     if not active: return 0
     toks = [x for m in active for x in (m["up"], m["down"])]
     if BOOK is not None:
         BOOK.subscribe(toks)
-        nxt = [market(a, (int(t)//DUR*DUR)+DUR) for a in ASSETS]
+        nxt = [market(a, (int(t)//DUR*DUR)+DUR) for a in ASSETS if DUR - (int(t) % DUR) <= 180]
         BOOK.subscribe([x for m in nxt if m for x in (m["up"], m["down"])])
         ended = [tok for tok in list(getattr(BOOK, "want", [])) if tok not in set(toks) and all((n or {}).get("up") != tok and (n or {}).get("down") != tok for n in nxt)]
         if ended: BOOK.evict(ended)
@@ -726,7 +749,7 @@ def evaluate():
         p = prob_set(a, m["ws"], m["end"], t)
         if p is None: continue
         nev += 1
-        ctx = dict(asset=a, ws=m["ws"], end=m["end"], slug=m["slug"], cid=m["cid"], tau=tau, bk=b, p=p, rate=m["fee"], tick=m["tick"], tok={"Up": m["up"], "Down": m["down"]})
+        ctx = dict(asset=a, ws=m["ws"], tenor=m.get("tenor", 300), end=m["end"], slug=m["slug"], cid=m["cid"], tau=tau, bk=b, p=p, rate=m["fee"], tick=m["tick"], tok={"Up": m["up"], "Down": m["down"]})
         # calibration snapshots: model vs market mid at tau<=120 and tau<=60 (independent of any variant)
         if b["Up"]["bids"] and b["Up"]["asks"]:
             midu = (b["Up"]["bids"][0][0] + b["Up"]["asks"][0][0]) / 2
@@ -763,6 +786,10 @@ def evaluate():
                     if q: led.executor.refresh_template(tok, q[0], q[1], m["tick"])
             r = VARIANTS[led.variant]["fn"](ctx)
             if not r: continue
+            if led.variant == "v_nov28":
+                _open = led.st.get("open") or []
+                if sum(1 for o in _open if o.get("asset") == a and o.get("side") == r[0]) >= 2: continue
+                if sum(float(o.get("cost") or 0) + float(o.get("fee") or 0) for o in _open) >= 0.20 * max(1.0, led.equity()): continue
             side, edge, pside = r
             ask = b[side]["asks"][0][0]
             if led.mode == "live" and ask < MIN_ENTRY_PX[0] - 1e-9:
@@ -784,7 +811,7 @@ def evaluate():
                 if k not in _FLOOR_LOGGED:
                     _FLOOR_LOGGED.add(k); log(f"VENUE POS guard skip {a} {side} slug {ctx['slug']}: manual/other open position on same coin/window")
                 continue
-            ctx_s = dict(ctx, signal_ts=now(), nov28_band=ctx.get("nov28_band"))
+            ctx_s = dict(ctx, signal_ts=now(), nov28_band=ctx.get("nov28_band"), nov28_stake_frac=ctx.get("nov28_stake_frac"))
             if led.mode == "live":
                 if kill_blocked(led): continue
                 cash_sz, eq_sz = led.st["cash"], led.equity()
@@ -795,14 +822,14 @@ def evaluate():
                     eq_sz = min(float(eq_sz), w + open_cost)
                 _sf, _rz = live_entry_frac(ask, near_bp)
                 if led.variant == "v_nov28":
-                    _sf = {"dirt": 0.075, "mid": 0.05, "fav": 0.025}.get(ctx_s.get("nov28_band"), _sf); _rz = False
+                    _sf = ctx_s.get("nov28_stake_frac") or BAND_STAKE.get(ctx_s.get("nov28_band"), _sf); _rz = False
                 ctx_s["stake_frac"] = _sf; ctx_s["resize"] = _rz; ctx_s["near_bp"] = near_bp
-                ctx_s["min_edge"] = -0.0201 if ctx_s.get("nov28_band") == "fav" else 0.0
+                ctx_s["min_edge"] = -0.0201 if ctx_s.get("nov28_band") in ("fav","honedfav","late","favvol250","opp95","early_fav") else 0.0
                 q = fm.live_quote(b[side]["asks"], pside, edge, m["fee"], m["tick"], cash_sz, eq_sz, _sf, MAX_MIN_FRAC, min_edge=ctx_s["min_edge"])
                 if not q: continue
                 shares, limit, ask = q
             else:
-                _frac = {"dirt": 0.075, "mid": 0.05, "fav": 0.025}.get(ctx.get("nov28_band"), STAKE_FRAC) if led.variant == "v_nov28" else STAKE_FRAC
+                _frac = (ctx.get("nov28_stake_frac") or BAND_STAKE.get(ctx.get("nov28_band"), STAKE_FRAC)) if led.variant == "v_nov28" else STAKE_FRAC
                 shares = fm.size_for(led.equity(), led.st["cash"], ask, m["fee"], _frac, MAX_MIN_FRAC)
                 if shares <= 0: continue
                 limit = fm.snap_tick(ask + min(0.03, max(0.0, edge) / 2), m["tick"])  # VPS-1237 limit ask+min(0.03,edge/2)
@@ -921,7 +948,7 @@ def mid_cashout_pass(live_exec):
         if led.mode != "live" or led.variant != "v_nov28":
             continue
         for o in list(led.st.get("open") or []):
-            if o.get("band") != "mid":
+            if o.get("band") not in ("mid", "gap"):
                 continue
             tau = float(o.get("end") or 0) - now()
             token = o.get("token")

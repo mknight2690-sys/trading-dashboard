@@ -14,9 +14,9 @@
  "NOV28_MODE": true,
  "NOV28_PAPER_ONLY": true,
  "NOV28_SETTINGS": {
-  "logic": "tuned3_fav3_mid3_dirt3_weed_midcash80_20261222",
-  "tau_min": 35,
-  "tau_max": 80,
+  "logic": "vps_tickwise_all_bands_tenors_installer_auto_1541",
+  "tau_min": 20,
+  "tau_max": 120,
   "spread_max": 0.05,
   "depth_min_shares": 10,
   "book_age_max_s": 2,
@@ -62,22 +62,36 @@
   "max_per_window": 2,
   "distinct_coin": true,
   "same_side": true,
-  "gap_banned": [
-   0.16,
-   0.25
-  ],
   "kill_floor_usd": 6.0,
   "kill_bar": "first30 live settles+cashouts mean ROI+1c<=0 pauses changed bands (logged KILLBAR)",
   "weed_metric": "WEED=mv_side_bp*(ask/pc); agree=ask/pc",
   "mid_cashout": {
    "enabled": true,
-   "band": "mid",
+   "band": "mid+gap",
    "bid_min": 0.8,
    "tau_max": 45,
    "sell": "full FOK market sell, min_price=bid_min",
    "dirt_fav": "hold to settle",
    "evidence": "mid sell bid>=.80 +61.4% vs hold +44.2% n16 unseen tau30 modeled; live test Matt 2026-12-22 17:12 EST"
-  }
+  },
+  "tenors": [
+   300,
+   900,
+   3600
+  ],
+  "bands": [
+   "dirt",
+   "mid",
+   "fav",
+   "honedfav",
+   "early",
+   "gap",
+   "late",
+   "mid5",
+   "favvol250",
+   "opp95",
+   "spread07"
+  ]
  },
  "KILL_FLOOR_USD": 6.0,
  "PAPER_BANKROLL": 15.0,
@@ -88,9 +102,11 @@
  "automation": {
   "enabled": true,
   "auto_fill": true,
-  "live_copy_closed": true,
+  "live_copy_closed": false,
   "paper_only": true,
-  "tickwise_vps_1237_gate": "KnightHand 1.8.0 VPS Tickwise mothership version tuned3_fav3_mid3_dirt3_weed_midcash80_20261222: tau35-80, spread<=0.05, depth>=10 shares summed at best ask, book age<=2s, pc=pcons(TWAP60), edge=pc-ask-fee, opp ask<0.92, gap0.16-0.25 banned; dirt ask0.05-0.16 pc>=0.50 edge<=0.50 agree>=0.15 stake7.5%; mid ask0.25-<0.60 pc>=0.80 edge>=0.03 mv_side>=9bp vol60>=50 WEED>=3 stake5%; fav ask0.55-0.95 pc>=0.80 edge>=-0.02 vol60>=1000 WEED>=7 stake2.5%; WEED=mv_side_bp*(ask/pc), agree=ask/pc; BTC included, all 7 coins; max2/window distinct coin same side; stake max($1 app minimum, band_frac*equity capped by wallet/cash), fee on top; limit ask+min(0.03,edge/2) tick-snapped, walk <=limit only; mid cash-out bid>=0.80 tau<=45 full, dirt/fav hold to settle. Paper only by default, live fenced/closed in installer, unproven, can lose all."
+  "installer_auto_1541_gate": "KnightHand 1.9.0 - current VPS Tickwise logic (INSTALLER-AUTO-1541, auto-synced from VPS): Polymarket 5m/15m/1h up/down, all 7 coins, tau20-120 (late20-35, original/honed/gap/mid5/favvol250/opp95/spread07 35-80, early80-120), pc=pcons(TWAP60), edge=pc-ask-fee, spread<=0.05 (spread07 <=0.07 edge>=0.05), depth>=10 summed best ask, book age<=2s, opp<0.92 (opp95 fav opp<0.95); dirt ask0.05-0.16 pc>=0.50 edge<=0.50 agree>=0.15 stake7.5%; mid ask0.25-<0.60 pc>=0.80 edge>=0.03 mv>=9bp vol60>=50 WEED>=3 stake5%; fav ask0.55-0.95 pc>=0.80 edge>=-0.02 vol60>=1000 WEED>=7 stake2.5%; honedfav ask0.70-0.80 pc>=0.80 edge>=-0.02 stake2.5%; gap ask0.16-0.25 pc>=0.80 mv>=9 vol60>=50 WEED>=3 edge>=0.03 stake5%; late fav pc>=0.90 stake2.5%; mid5 mv>=5 pc>=0.85 edge>=0.05 stake5%; favvol250 fav vol60>=250 WEED>=7 stake2.5%; opp95 fav stake2.5%; spread07 band stakes; early = dirt/mid/fav at tau80-120. WEED=mv_side_bp*(ask/pc). Max2/window distinct coin same side, max2 open same coin+side across tenors, total open stake<=20% equity. Stake max($1 app minimum, band_frac*equity capped cash), fee on top, limit ask+min(0.03,edge/2) walk<=limit; mid/gap cash-out bid>=0.80 tau<=45, others hold. Installer ships paper-default, live fenced off in this desktop build. KnightHand live copying is LIVE on the VPS for Matt + customer accounts only on verified fills; this installer does not live-copy. Unproven, access not profits, can lose all.",
+  "vps_judge_sha256": "0d628858461c8082358d071ece9f9a526aacc0a92cbf0a24dec16290e9ccd6ae",
+  "vps_app_sha256": "92b7d44cf7be72d6e22a3f00c9eeb4ea312e04ab981facf3940c204437d3fa5a"
  },
- "installer_version": "1.8.0"
+ "installer_version": "1.9.0"
 }

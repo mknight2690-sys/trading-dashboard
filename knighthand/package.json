@@ -1,6 +1,6 @@
 {
   "author": "Bill Knight & Ted Knight",
-  "description": "KnightHand - VPS Tickwise mothership tuned3 Polymarket paper trader (paper only, live copy closed, unproven, can lose all)",
+  "description": "KnightHand - Current VPS Tickwise logic all bands 5m/15m/1h, paper-default installer auto-synced from VPS (unproven, can lose all)",
   "devDependencies": {
     "electron": "33.4.11",
     "electron-builder": "24.13.3"
@@ -15,7 +15,7 @@
     "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
     "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never"
   },
-  "version": "1.8.0",
+  "version": "1.9.0",
   "build": {
     "appId": "com.knighthand.trader",
     "productName": "KnightHand",
@@ -98,7 +98,7 @@
       ],
       "icon": "assets/icon.png",
       "category": "Finance",
-      "synopsis": "KnightHand - VPS Tickwise mothership tuned3 Polymarket paper trader (paper only, live copy closed, unproven, can lose all)",
+      "synopsis": "KnightHand - Current VPS Tickwise logic all bands 5m/15m/1h, paper-default installer auto-synced from VPS (unproven, can lose all)",
       "maintainer": "Bill Knight <mknight2690-sys@users.noreply.github.com>",
       "executableName": "knighthand",
       "artifactName": "KnightHand-Linux-x64.${ext}"

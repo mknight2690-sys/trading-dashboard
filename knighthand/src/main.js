@@ -180,7 +180,7 @@ function snapshot() {
   return { now: Date.now() / 1000, host: os.hostname(), traderDir: TRADER, hb: hbEff, watch, cand,
     learn: learn && { probation: learn.probation, disabled_tiers: learn.disabled_tiers,
       adjustments: learn.adjustments, stats: learn.stats, updated_ts: learn.updated_ts },
-    cfg: { paper: true, live_enabled: false, /* Dec27 paper only, live copy closed */
+    cfg: { paper: true, live_enabled: false, /* INSTALLER-AUTO-1541 paper-default live fenced */
       paper_bank_usd: cfg.paper_bank_usd, voice: cfg.voice, sound: cfg.sound,
       stake_pct: cfg.stake_pct, live_stake_cap: cfg.live_stake_cap_usd },
     paused: !!pause.paused, owner,
@@ -385,7 +385,7 @@ ipcMain.handle('openFolder', () => shell.openPath(TRADER));
    shipped default; selecting Paper sets live_enabled=false + paper=true. */
 ipcMain.handle('mode', (e, live) => {
   const p = path.join(TRADER, 'config.json'); const cfg = readJson('config.json') || {};
-  cfg.live_enabled = false; cfg.paper = true; /* live copy closed Dec27: paper only */
+  cfg.live_enabled = false; cfg.paper = true; /* INSTALLER-AUTO-1541 paper-default, live fenced in installer */
   fs.writeFileSync(p + '.tmp', JSON.stringify(cfg, null, 1)); fs.renameSync(p + '.tmp', p);
   push(); return true;
 });
