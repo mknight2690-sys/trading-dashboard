@@ -15,15 +15,31 @@ function resolveTraderDir() {
   const bundled = path.join(process.resourcesPath, 'polymarket-trader');
   const dir = path.join(app.getPath('userData'), 'trader');
   try {
-    if (!fs.existsSync(path.join(dir, 'bill_bet_hand.py'))) {
+    if (!fs.existsSync(path.join(dir, 'engine.py'))) {
       fs.cpSync(bundled, dir, { recursive: true });
     } else {
       for (const f of fs.readdirSync(bundled)) {
         if (/\.(py|txt|md)$/.test(f))
           fs.copyFileSync(path.join(bundled, f), path.join(dir, f));
       }
-      if (!fs.existsSync(path.join(dir, 'config.json')))
-        fs.copyFileSync(path.join(bundled, 'config.json'), path.join(dir, 'config.json'));
+      /* TICKWISE-INSTALLER-IDENTICAL-1057: existing installs must not keep
+         a pre-1.7.0 calibrated config. If config lacks NOV28_SETTINGS
+         tuned3 or still carries tickwise_calibrated_dec27, back it up and
+         install the bundled identical paper config. */
+      let _cfgOk = false;
+      try { const _c = JSON.parse(fs.readFileSync(
+          path.join(dir, 'config.json'), 'utf8').replace(/^\uFEFF/, ''));
+        _cfgOk = !!(_c.NOV28_SETTINGS &&
+          _c.NOV28_SETTINGS.logic ===
+            'tuned3_fav3_mid3_dirt3_weed_midcash80_20261222' &&
+          !_c.tickwise_calibrated_dec27);
+      } catch (e) {}
+      if (!_cfgOk) {
+        try { fs.copyFileSync(path.join(dir, 'config.json'),
+          path.join(dir, 'config.json.bak_pre_1.7.0')); } catch (e) {}
+        fs.copyFileSync(path.join(bundled, 'config.json'),
+          path.join(dir, 'config.json'));
+      }
     }
   } catch (e) { /* fall through: app still shows bars, trader folder may be empty */ }
   return dir;
@@ -152,7 +168,7 @@ try{let watchTimer=null;
   });}catch(e){}
 
 function snapshot() {
-  const hb = readJson('bill_heartbeat.json'), watch = readJson('bill_watch.json'),
+  const hb = readJson('heartbeat.json'), watch = readJson('bill_watch.json'),
     cand = readJson('bill_candidates.json'), learn = readJson('bill_learning.json'),
     cfg = readJson('config.json') || {},
     pause = readJson('knighthand_pause.json') || {}, owner = readJson('knighthand_owner.json') || {};
@@ -287,7 +303,7 @@ function ensureTrader() {
   if (!traderOptIn()) return;  // viewer by default: no surprise trader
   let age = 9999;
   try { age = Date.now() / 1000 -
-    Number(JSON.parse(fs.readFileSync(path.join(TRADER, 'bill_heartbeat.json'), 'utf8')
+    Number(JSON.parse(fs.readFileSync(path.join(TRADER, 'heartbeat.json'), 'utf8')
       .replace(/^\uFEFF/, '')).ts); } catch (e) {}
   if (age < 30) return;                       // trader alive: hands off
   if (Date.now() - lastSpawnTry < 60000) return;
@@ -298,7 +314,7 @@ function ensureTrader() {
   const start = () => {
     try {
       const out = fs.openSync(path.join(TRADER, 'trader_stdout.log'), 'a');
-      const child = spawn(py, [path.join(TRADER, 'bill_bet_hand.py')],
+      const child = spawn(py, [path.join(TRADER, 'engine.py')],
         { cwd: TRADER, detached: true, stdio: ['ignore', out, out],
           env: { ...process.env, KNIGHTHAND_TRADER_DIR: TRADER },
           windowsHide: true });
