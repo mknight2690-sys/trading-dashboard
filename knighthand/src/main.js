@@ -23,7 +23,7 @@ function resolveTraderDir() {
           fs.copyFileSync(path.join(bundled, f), path.join(dir, f));
       }
       /* TICKWISE-INSTALLER-IDENTICAL-1057: existing installs must not keep
-         a pre-1.7.0 calibrated config. If config lacks NOV28_SETTINGS
+         a pre-1.8.0 calibrated config. If config lacks NOV28_SETTINGS
          tuned3 or still carries tickwise_calibrated_dec27, back it up and
          install the bundled identical paper config. */
       let _cfgOk = false;
@@ -36,7 +36,7 @@ function resolveTraderDir() {
       } catch (e) {}
       if (!_cfgOk) {
         try { fs.copyFileSync(path.join(dir, 'config.json'),
-          path.join(dir, 'config.json.bak_pre_1.7.0')); } catch (e) {}
+          path.join(dir, 'config.json.bak_pre_1.8.0')); } catch (e) {}
         fs.copyFileSync(path.join(bundled, 'config.json'),
           path.join(dir, 'config.json'));
       }

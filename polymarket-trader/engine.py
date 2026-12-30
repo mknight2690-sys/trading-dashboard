@@ -293,7 +293,7 @@ def v_nov28(ctx):
         bk = ctx["bk"][side]; opp = ctx["bk"]["Down" if side == "Up" else "Up"]
         if not spread_ok(bk) or not opp.get("asks"): continue
         if bk.get("ts") and now() - bk["ts"] > 2: continue
-        ask, dep = bk["asks"][0][0], bk["asks"][0][1]
+        ask = bk["asks"][0][0]; dep = sum(sz for px, sz in bk["asks"] if px == ask)  # VPS-1237 depth summed at best ask
         if dep < 10: continue
         pc = ctx["p"]["lo"] if side == "Up" else 1 - ctx["p"]["hi"]
         e = edge_net(pc, ask, ctx["rate"]); band = None
@@ -805,7 +805,7 @@ def evaluate():
                 _frac = {"dirt": 0.075, "mid": 0.05, "fav": 0.025}.get(ctx.get("nov28_band"), STAKE_FRAC) if led.variant == "v_nov28" else STAKE_FRAC
                 shares = fm.size_for(led.equity(), led.st["cash"], ask, m["fee"], _frac, MAX_MIN_FRAC)
                 if shares <= 0: continue
-                limit = round(ask + SLIP_TICKS * m["tick"], 4)
+                limit = fm.snap_tick(ask + min(0.03, max(0.0, edge) / 2), m["tick"])  # VPS-1237 limit ask+min(0.03,edge/2)
             batch.append((led, ctx_s, side, edge, pside, shares, limit, ask))
     decide_and_fill(cap_live_batch(batch))
     return nev
