@@ -137,7 +137,7 @@ main{height:auto!important;min-height:calc(100vh - 215px);align-items:start}
    <div class="kv"><span>Stake</span><b id="stake">—</b></div></div>
   <div class="card"><h2>◆ CONTROLS</h2><div class="ctl">
    <button id="pauseBtn">⏸ PAUSE NEW FILLS</button>
-   <button id="modeBtn" class="ghost">MODE: PAPER ONLY — LIVE COPY CLOSED</button>
+   <button id="modeBtn" class="ghost">MODE: PAPER (THIS BUILD) — TICKWISE LIVE COPY OFF ON VPS</button>
    <label class="tog">🔊 Voice announcing <input type="checkbox" id="voiceTog"></label>
    <label class="tog">🚀 Start KnightHand at logon <input type="checkbox" id="autoTog"></label>
    <button class="ghost" id="folderBtn">📂 Trader folder</button>
@@ -252,7 +252,7 @@ function renderLive(s){
  $('live-mode').textContent=blocked?'LIVE BLOCKED · no credentials':liveOn?'LIVE · automation+learning ON':'PAPER selected';
  $('live-stake').textContent=`max($1, ${((cfg.stake_pct??0.05)*100)}% of bank) cap $${cfg.live_stake_cap??1000}`;
  $('live-pauseBtn').textContent=s.paused?'▶ RESUME TRADING':'⏸ PAUSE NEW FILLS';
- $('live-modeBtn').textContent='MODE: PAPER ONLY — LIVE COPY CLOSED';
+ $('live-modeBtn').textContent='MODE: PAPER (THIS BUILD) — TICKWISE LIVE COPY OFF ON VPS';
  if(document.activeElement!==$('live-voiceTog'))$('live-voiceTog').checked=!!cfg.voice;
  if(document.activeElement!==$('live-autoTog'))$('live-autoTog').checked=!!s.autostart;
  const lt=$('live-barsTick');if(lt)lt.textContent=$('barsTick').textContent;
@@ -414,7 +414,7 @@ window.kh.onState(s=>{window._khState=s;
  $('host').textContent=(s.owner&&s.owner.host)||s.host;
  const age=hb.ts?Date.now()/1000-hb.ts:null;
  $('mode').textContent=(cfg.live_enabled?'LIVE ENABLED':'PAPER')+' · automation+learning ON';
- $('modeBtn').textContent='MODE: PAPER ONLY — LIVE COPY CLOSED';
+ $('modeBtn').textContent='MODE: PAPER (THIS BUILD) — TICKWISE LIVE COPY OFF ON VPS';
  $('stake').textContent=cfg.stake_pct?((cfg.stake_pct*100)+'% of bank, caps bind'):'—';
  setHTML($('badges'),
    `<span class="badge ${cfg.live_enabled?'live':'paper'}">${cfg.live_enabled?'LIVE ENABLED':'PAPER BANK'}</span>`+
