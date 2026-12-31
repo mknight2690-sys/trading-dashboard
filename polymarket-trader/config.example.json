@@ -14,7 +14,7 @@
  "NOV28_MODE": true,
  "NOV28_PAPER_ONLY": true,
  "NOV28_SETTINGS": {
-  "logic": "vps_tickwise_all_bands_tenors_installer_auto_1541",
+  "logic": "vps_tickwise_all_bands_tenors_glide_paper_shadow_installer_0050",
   "tau_min": 20,
   "tau_max": 120,
   "spread_max": 0.05,
@@ -91,7 +91,25 @@
    "favvol250",
    "opp95",
    "spread07"
-  ]
+  ],
+  "warm_fetch_tau_max": 240,
+  "glide": {
+   "paper_shadow": true,
+   "tau": [
+    20,
+    80
+   ],
+   "er_min": 0.7,
+   "reversals_max": 1,
+   "mv_side_min_bp": 3,
+   "ask": [
+    0.55,
+    0.93
+   ],
+   "pc_min": "ask-0.05",
+   "stake_frac": 0.05,
+   "live_copy": false
+  }
  },
  "KILL_FLOOR_USD": 6.0,
  "PAPER_BANKROLL": 15.0,
@@ -104,9 +122,23 @@
   "auto_fill": true,
   "live_copy_closed": false,
   "paper_only": true,
-  "installer_auto_1541_gate": "KnightHand 1.9.0 - current VPS Tickwise logic (INSTALLER-AUTO-1541, auto-synced from VPS): Polymarket 5m/15m/1h up/down, all 7 coins, tau20-120 (late20-35, original/honed/gap/mid5/favvol250/opp95/spread07 35-80, early80-120), pc=pcons(TWAP60), edge=pc-ask-fee, spread<=0.05 (spread07 <=0.07 edge>=0.05), depth>=10 summed best ask, book age<=2s, opp<0.92 (opp95 fav opp<0.95); dirt ask0.05-0.16 pc>=0.50 edge<=0.50 agree>=0.15 stake7.5%; mid ask0.25-<0.60 pc>=0.80 edge>=0.03 mv>=9bp vol60>=50 WEED>=3 stake5%; fav ask0.55-0.95 pc>=0.80 edge>=-0.02 vol60>=1000 WEED>=7 stake2.5%; honedfav ask0.70-0.80 pc>=0.80 edge>=-0.02 stake2.5%; gap ask0.16-0.25 pc>=0.80 mv>=9 vol60>=50 WEED>=3 edge>=0.03 stake5%; late fav pc>=0.90 stake2.5%; mid5 mv>=5 pc>=0.85 edge>=0.05 stake5%; favvol250 fav vol60>=250 WEED>=7 stake2.5%; opp95 fav stake2.5%; spread07 band stakes; early = dirt/mid/fav at tau80-120. WEED=mv_side_bp*(ask/pc). Max2/window distinct coin same side, max2 open same coin+side across tenors, total open stake<=20% equity. Stake max($1 app minimum, band_frac*equity capped cash), fee on top, limit ask+min(0.03,edge/2) walk<=limit; mid/gap cash-out bid>=0.80 tau<=45, others hold. Installer ships paper-default, live fenced off in this desktop build. KnightHand live copying is LIVE on the VPS for Matt + customer accounts only on verified fills; this installer does not live-copy. Unproven, access not profits, can lose all.",
-  "vps_judge_sha256": "0d628858461c8082358d071ece9f9a526aacc0a92cbf0a24dec16290e9ccd6ae",
-  "vps_app_sha256": "fa19bf627d44632a4c53f42762a27ccb330e1a97265023e6b4634b1fede352aa"
+  "installer_auto_1541_gate": "KnightHand 1.9.2 - current VPS Tickwise logic (INSTALLER-0050 Dec31 2026, auto-synced from VPS): Polymarket 5m/15m/1h up/down, all 7 coins, tau20-120 entry (late20-35, original/honed/gap/mid5/favvol250/opp95/spread07 35-80, early80-120), tenor warm-fetch tau<=240 entry unchanged, pc=pcons(TWAP60), edge=pc-ask-fee, spread<=0.05 (spread07 <=0.07 edge>=0.05), depth>=10 summed best ask, book age<=2s, opp<0.92 (opp95 fav opp<0.95); dirt ask0.05-0.16 pc>=0.50 edge<=0.50 agree>=0.15 stake7.5%; mid ask0.25-<0.60 pc>=0.80 edge>=0.03 mv>=9bp vol60>=50 WEED>=3 stake5%; fav ask0.55-0.95 pc>=0.80 edge>=-0.02 vol60>=1000 WEED>=7 stake2.5%; honedfav ask0.70-0.80 pc>=0.80 edge>=-0.02 stake2.5%; gap ask0.16-0.25 pc>=0.80 mv>=9 vol60>=50 WEED>=3 edge>=0.03 stake5%; late fav pc>=0.90 stake2.5%; mid5 mv>=5 pc>=0.85 edge>=0.05 stake5%; favvol250 fav vol60>=250 WEED>=7 stake2.5%; opp95 fav stake2.5%; spread07 band stakes; early = dirt/mid/fav at tau80-120. WEED=mv_side_bp*(ask/pc). Max2/window distinct coin same side, max2 open same coin+side across tenors, total open stake<=20% equity. Stake max($1 app minimum, band_frac*equity capped cash), fee on top, limit ask+min(0.03,edge/2) walk<=limit; mid/gap cash-out bid>=0.80 tau<=45, others hold. Glide Knight PAPER-SHADOW only (smooth-slide tau20-80 ER>=0.7 reversals<=1 mv_side>=3bp ask0.55-0.93 pc>=ask-0.05 stake5% paper, kill-first30, never live/customer); Q team LIVE PAPER-SHADOW only on VPS (chart+metrics interlap, deterministic proxy scorers genuine LLM 0, modelled ask pc+2c, kill-first30, never live/customer). Installer ships paper-default, live fenced off in this desktop build. KnightHand live copying is LIVE on the VPS for Matt + customer accounts only on verified Tickwise/Maus fills; this installer does not live-copy. HL/Kalshi paper only. Unproven, access not profits, can lose all.",
+  "vps_judge_sha256": "f1f3d43cc1947b460d821921182b7e22b0866eb93c9b46be270a74c0e94aac61",
+  "vps_app_sha256": "52c719dcb1c6af388b56aaa41d9bf51f4b0d6eeb34a2f2dcb6e2d3d15ee9f1fb",
+  "installer_0050_gate": "KnightHand 1.9.2 - current VPS Tickwise logic (INSTALLER-0050 Dec31 2026, auto-synced from VPS): Polymarket 5m/15m/1h up/down, all 7 coins, tau20-120 entry (late20-35, original/honed/gap/mid5/favvol250/opp95/spread07 35-80, early80-120), tenor warm-fetch tau<=240 entry unchanged, pc=pcons(TWAP60), edge=pc-ask-fee, spread<=0.05 (spread07 <=0.07 edge>=0.05), depth>=10 summed best ask, book age<=2s, opp<0.92 (opp95 fav opp<0.95); dirt ask0.05-0.16 pc>=0.50 edge<=0.50 agree>=0.15 stake7.5%; mid ask0.25-<0.60 pc>=0.80 edge>=0.03 mv>=9bp vol60>=50 WEED>=3 stake5%; fav ask0.55-0.95 pc>=0.80 edge>=-0.02 vol60>=1000 WEED>=7 stake2.5%; honedfav ask0.70-0.80 pc>=0.80 edge>=-0.02 stake2.5%; gap ask0.16-0.25 pc>=0.80 mv>=9 vol60>=50 WEED>=3 edge>=0.03 stake5%; late fav pc>=0.90 stake2.5%; mid5 mv>=5 pc>=0.85 edge>=0.05 stake5%; favvol250 fav vol60>=250 WEED>=7 stake2.5%; opp95 fav stake2.5%; spread07 band stakes; early = dirt/mid/fav at tau80-120. WEED=mv_side_bp*(ask/pc). Max2/window distinct coin same side, max2 open same coin+side across tenors, total open stake<=20% equity. Stake max($1 app minimum, band_frac*equity capped cash), fee on top, limit ask+min(0.03,edge/2) walk<=limit; mid/gap cash-out bid>=0.80 tau<=45, others hold. Glide Knight PAPER-SHADOW only (smooth-slide tau20-80 ER>=0.7 reversals<=1 mv_side>=3bp ask0.55-0.93 pc>=ask-0.05 stake5% paper, kill-first30, never live/customer); Q team LIVE PAPER-SHADOW only on VPS (chart+metrics interlap, deterministic proxy scorers genuine LLM 0, modelled ask pc+2c, kill-first30, never live/customer). Installer ships paper-default, live fenced off in this desktop build. KnightHand live copying is LIVE on the VPS for Matt + customer accounts only on verified Tickwise/Maus fills; this installer does not live-copy. HL/Kalshi paper only. Unproven, access not profits, can lose all.",
+  "glide": {
+   "paper_shadow": true,
+   "live_copy": false,
+   "customer": false,
+   "kill_first30": true
+  },
+  "q_team": {
+   "live_paper_shadow": true,
+   "live_copy": false,
+   "customer": false,
+   "genuine_llm": 0,
+   "kill_first30": true
+  }
  },
- "installer_version": "1.9.1"
+ "installer_version": "1.9.2"
 }

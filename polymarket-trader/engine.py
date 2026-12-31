@@ -20,7 +20,7 @@ ASSETS = {"btc": "BTC-USD", "eth": "ETH-USD", "sol": "SOL-USD", "xrp": "XRP-USD"
 DUR = 300
 TENORS = (300, 900, 3600)  # INSTALLER-AUTO-1541 5m/15m/1h
 TENOR_SLUG = {300: "5m", 900: "15m", 3600: "1h"}
-BAND_STAKE = {"dirt":0.075,"mid":0.05,"fav":0.025,"honedfav":0.025,"gap":0.05,"late":0.025,"mid5":0.05,"favvol250":0.025,"opp95":0.025,"early_dirt":0.075,"early_mid":0.05,"early_fav":0.025}
+BAND_STAKE = {"dirt":0.075,"mid":0.05,"fav":0.025,"honedfav":0.025,"gap":0.05,"late":0.025,"mid5":0.05,"favvol250":0.025,"opp95":0.025,"early_dirt":0.075,"early_mid":0.05,"early_fav":0.025,"glide":0.05}  # INSTALLER-0050 Glide paper-shadow stake5%
 POLL = 3.0                 # seconds between evaluations
 LAT_RANGE = (1.0, 2.5)     # simulated order latency (s) -> book is RE-FETCHED after this delay
 SLIP_TICKS = 1             # FOK limit = decision ask + 1 tick
@@ -282,7 +282,7 @@ def v_late_z(ctx):
 
 
 def v_nov28(ctx):
-    """INSTALLER-AUTO-1541 current VPS Tickwise: all bands, tau20-120, tenors 5m/15m/1h.
+    """INSTALLER-0050 current VPS Tickwise: all bands + Glide paper-shadow, tau20-120, tenors 5m/15m/1h warm-fetch tau<=240.
     late tau20-35 fav pc>=0.90; original/honed/gap/mid5/favvol250/opp95/spread07 tau35-80;
     early dirt/mid/fav tau80-120. First source wins overlap (original>gap>mid5>favvol250>opp95>spread07>late, honed in its range)."""
     tau = ctx["tau"]
@@ -326,6 +326,13 @@ def v_nov28(ctx):
         if band is None and 35 <= tau <= 80 and spread <= 0.07 + 1e-9 and opp_ask < 0.92 and e >= 0.05 and (dirt or (mid and mv_side >= 9) or (fav and vol60 >= 1000)):
             band = "spread07"
             ctx["nov28_stake_frac"] = 0.075 if dirt else 0.05 if mid else 0.025
+        if band is None and 20 <= tau <= 80 and spread <= 0.05 + 1e-9 and opp_ask < 0.92 \
+                and (CFG or {}).get("MODE", "paper") == "paper" \
+                and 0.55 <= ask <= 0.93 and pc >= ask - 0.05 \
+                and mv_side is not None and mv_side >= 3 \
+                and ctx.get("glide_er") is not None and ctx["glide_er"] >= 0.7 \
+                and ctx.get("glide_reversals") is not None and ctx["glide_reversals"] <= 1:
+            band = "glide"  # INSTALLER-0050 Glide Knight PAPER-SHADOW only, never live
         if band and (best is None or e > best[1]):
             best = (side, e, pc); ctx["nov28_band"] = band
             if band != "spread07": ctx.pop("nov28_stake_frac", None)
@@ -728,14 +735,14 @@ def evaluate():
     for tenor in TENORS:  # INSTALLER-AUTO-1541
         for a in ASSETS:
             ws = int(t) // tenor * tenor
-            if ws + tenor - t > 180: continue  # judge lead-in only, tau<=180 fetch
+            if ws + tenor - t > 240: continue  # INSTALLER-0050 PACE warm-fetch tau<=240, entry tau20-120
             m = market(a, ws, tenor)
             if m and m["ws"] <= t < m["end"]: active.append(m)
     if not active: return 0
     toks = [x for m in active for x in (m["up"], m["down"])]
     if BOOK is not None:
         BOOK.subscribe(toks)
-        nxt = [market(a, (int(t)//DUR*DUR)+DUR) for a in ASSETS if DUR - (int(t) % DUR) <= 180]
+        nxt = [market(a, (int(t)//DUR*DUR)+DUR) for a in ASSETS if DUR - (int(t) % DUR) <= 240]
         BOOK.subscribe([x for m in nxt if m for x in (m["up"], m["down"])])
         ended = [tok for tok in list(getattr(BOOK, "want", [])) if tok not in set(toks) and all((n or {}).get("up") != tok and (n or {}).get("down") != tok for n in nxt)]
         if ended: BOOK.evict(ended)
