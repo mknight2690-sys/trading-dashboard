@@ -2,8 +2,8 @@
 import os, json, time
 import numpy as np
 BASE = os.path.dirname(os.path.abspath(__file__))
-COUNTED = ["v1_edge04", "v2_edge08", "v3_late_z", "v4_blend", "v5_fav_bias"]
-CONTROL = "v0_random_ctl"
+COUNTED = ["v_nov28"]  # Tickwise only
+CONTROL = "v_nov28"
 LOOKS = (200, 400, 600)
 ALPHA = 0.05
 ALPHA1 = ALPHA / (len(COUNTED) * len(LOOKS))      # stage-1 per-test one-sided alpha (Bonferroni over variants x looks)
