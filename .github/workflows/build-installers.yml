@@ -74,8 +74,8 @@ jobs:
         run: |
           ls -lh installers/
           cat > notes.md <<'NOTES'
-          KnightHand 1.9.5 VPS Tickwise mothership tuned3 installers — Windows (.exe), macOS (.dmg Apple Silicon + Intel), Linux x64 (.AppImage + .deb).
-          - KnightHand 1.9.5 current VPS Tickwise logic auto-synced (INSTALLER-AUTO-1541): all bands dirt/mid/fav/honedfav/early/gap/late/mid5/favvol250/opp95/spread07, 5m/15m/1h, tau20-120, paper-default installer live fenced; Tickwise live copying currently OFF on VPS (paper proof, customer paper-only); Tickwise only in this app; unproven, can lose all.
+          KnightHand 1.9.6 VPS Tickwise mothership tuned3 installers — Windows (.exe), macOS (.dmg Apple Silicon + Intel), Linux x64 (.AppImage + .deb).
+          - KnightHand 1.9.6 current VPS Tickwise logic auto-synced (INSTALLER-AUTO-1541): all bands dirt/mid/fav/honedfav/early/gap/late/mid5/favvol250/opp95/spread07, 5m/15m/1h, tau20-120, paper-default installer live fenced; Tickwise live copying currently OFF on VPS (paper proof, customer paper-only); Tickwise only in this app; unproven, can lose all.
           - This desktop build is paper-default with live mode fenced off; Tickwise live copying is currently OFF on the VPS (paper proof, customer paper-only). Unproven forward, can lose all, no profit guarantee.
           - Fresh installs viewer-only, trader opt-in. Python 3 required. Unsigned installers.
           - Verify downloads against SHA256SUMS.txt in this release.
