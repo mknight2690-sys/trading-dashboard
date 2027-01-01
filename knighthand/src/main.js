@@ -31,7 +31,7 @@ function resolveTraderDir() {
           path.join(dir, 'config.json'), 'utf8').replace(/^\uFEFF/, ''));
         _cfgOk = !!(_c.NOV28_SETTINGS &&
           _c.NOV28_SETTINGS.logic ===
-            'tuned3_fav3_mid3_dirt3_weed_midcash80_20261222' &&
+            'clone_raw_judgment_pool065_085_5m_20270101' &&
           !_c.tickwise_calibrated_dec27);
       } catch (e) {}
       if (!_cfgOk) {

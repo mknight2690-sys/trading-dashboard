@@ -20,7 +20,7 @@ ASSETS = {"btc": "BTC-USD", "eth": "ETH-USD", "sol": "SOL-USD", "xrp": "XRP-USD"
 DUR = 300
 TENORS = (300, 900, 3600)  # INSTALLER-AUTO-1541 5m/15m/1h
 TENOR_SLUG = {300: "5m", 900: "15m", 3600: "1h"}
-BAND_STAKE = {"dirt":0.075,"mid":0.05,"fav":0.025,"honedfav":0.025,"gap":0.05,"late":0.025,"mid5":0.05,"favvol250":0.025,"opp95":0.025,"early_dirt":0.075,"early_mid":0.05,"early_fav":0.025}
+BAND_STAKE = {"sparkjudge":0.025,"dirt":0.075,"mid":0.05,"fav":0.025,"honedfav":0.025,"gap":0.05,"late":0.025,"mid5":0.05,"favvol250":0.025,"opp95":0.025,"early_dirt":0.075,"early_mid":0.05,"early_fav":0.025}  # sparkjudge current; rest legacy open/cash-out only
 POLL = 3.0                 # seconds between evaluations
 LAT_RANGE = (1.0, 2.5)     # simulated order latency (s) -> book is RE-FETCHED after this delay
 SLIP_TICKS = 1             # FOK limit = decision ask + 1 tick
@@ -252,58 +252,60 @@ def spread_ok(bk): return bool(bk["bids"]) and bool(bk["asks"]) and bk["asks"][0
 
 def edge_net(pside, ask, rate): return pside - ask - rate * ask * (1 - ask)
 
-def v_nov28(ctx):
-    """INSTALLER-0050 current VPS Tickwise: all bands, Tickwise only, tau20-120, tenors 5m/15m/1h warm-fetch tau<=240.
-    late tau20-35 fav pc>=0.90; original/honed/gap/mid5/favvol250/opp95/spread07 tau35-80;
-    early dirt/mid/fav tau80-120. First source wins overlap (original>gap>mid5>favvol250>opp95>spread07>late, honed in its range)."""
+def clone_pool(ctx):
+    """CLONE-0822 exact VPS pool: 5m only, tau35-80, ask0.65-0.85,
+    spread<=0.05, depth>=10 at best ask, book age<=2s, opp book present.
+    NO pc/edge/opp fences inside pool - raw judgment decides take/pass.
+    Returns [(side, edge, pc, ask), ...] classification only."""
+    if ctx.get("tenor", 300) != 300:
+        return []  # CLONE-QUOTA-0840 tested tenor only (5m)
     tau = ctx["tau"]
-    if not (20 <= tau <= 120): return None
-    best = None
+    if not (35 <= tau <= 80):
+        return []
+    out = []
     for side in ("Up", "Down"):
         bk = ctx["bk"][side]; opp = ctx["bk"]["Down" if side == "Up" else "Up"]
-        if not bk.get("asks") or not bk.get("bids") or not opp.get("asks"): continue
-        if bk.get("ts") and now() - bk["ts"] > 2: continue
-        ask = bk["asks"][0][0]
-        dep = sum(sz for px, sz in bk["asks"] if px <= ask + 1e-9)
-        if dep < 10: continue
-        spread = ask - bk["bids"][0][0]
+        if not opp.get("asks") or not bk.get("asks") or not bk.get("bids"):
+            continue
+        if bk.get("ts") and now() - bk["ts"] > 2:
+            continue
+        ask = bk["asks"][0][0]; bid = bk["bids"][0][0]
+        if ask - bid > 0.05 + 1e-9:
+            continue
+        dep = sum(sz for px, sz in bk["asks"] if px == ask)
+        if dep < 10:
+            continue
+        if not (0.65 <= ask <= 0.85):
+            continue
         pc = ctx["p"]["lo"] if side == "Up" else 1 - ctx["p"]["hi"]
-        e = edge_net(pc, ask, ctx["rate"]); band = None
-        opp_ask = opp["asks"][0][0]
-        mv_up = ctx.get("mv_up"); mv_side = (mv_up if side == "Up" else -mv_up) if mv_up is not None else None
-        vol60 = (ctx.get("vol60") or {}).get(side)
-        agree = (ask / pc) if pc > 0 else 0.0
-        weed = (mv_side * agree) if mv_side is not None else None
-        fav = (0.55 <= ask <= 0.95 and pc >= 0.80 and e >= -0.02 and vol60 is not None and weed is not None and weed >= 7)
-        mid = (0.25 <= ask < 0.60 and pc >= 0.80 and mv_side is not None and vol60 is not None and vol60 >= 50 and weed is not None and weed >= 3)
-        dirt = (0.05 <= ask <= 0.16 and pc >= 0.50 and e <= 0.50 and agree >= 0.15)
-        if spread <= 0.05 + 1e-9 and opp_ask < 0.92:
-            if 80 < tau <= 120:
-                if fav and vol60 >= 1000: band = "early_fav"
-                elif mid and e >= 0.03 and mv_side >= 9: band = "early_mid"
-                elif dirt: band = "early_dirt"
-            elif 35 <= tau <= 80:
-                if fav and vol60 >= 1000: band = "fav"
-                elif 0.70 <= ask <= 0.80 and pc >= 0.80 and e >= -0.02: band = "honedfav"
-                elif mid and e >= 0.03 and mv_side >= 9: band = "mid"
-                elif dirt: band = "dirt"
-                elif 0.16 <= ask <= 0.25 and pc >= 0.80 and e >= 0.03 and mv_side is not None and mv_side >= 9 and vol60 is not None and vol60 >= 50 and weed is not None and weed >= 3: band = "gap"
-                elif 0.25 <= ask < 0.60 and pc >= 0.85 and e >= 0.05 and mv_side is not None and mv_side >= 5 and vol60 is not None and vol60 >= 50 and weed is not None and weed >= 3: band = "mid5"
-                elif fav and vol60 >= 250: band = "favvol250"
-            elif 20 <= tau < 35:
-                if 0.55 <= ask <= 0.95 and pc >= 0.90 and e >= -0.02 and vol60 is not None and vol60 >= 1000 and weed is not None and weed >= 7: band = "late"
-        if band is None and 35 <= tau <= 80 and spread <= 0.05 + 1e-9 and opp_ask < 0.95 and fav and vol60 >= 1000:
-            band = "opp95"
-        if band is None and 35 <= tau <= 80 and spread <= 0.07 + 1e-9 and opp_ask < 0.92 and e >= 0.05 and (dirt or (mid and mv_side >= 9) or (fav and vol60 >= 1000)):
-            band = "spread07"
-            ctx["nov28_stake_frac"] = 0.075 if dirt else 0.05 if mid else 0.025
-        if band and (best is None or e > best[1]):
-            best = (side, e, pc); ctx["nov28_band"] = band
-            if band != "spread07": ctx.pop("nov28_stake_frac", None)
-    return best
+        out.append((side, edge_net(pc, ask, ctx["rate"]), pc, ask))
+    return out
+
+def v_nov28(ctx):
+    """Current VPS Clone Knight logic, paper-default live-fenced in this
+    desktop build. Pool rows classify via clone_pool(); a take fires ONLY
+    on a genuine Clone raw-judgment decision for that side
+    (ctx["clone_take_side"], exact-model fenced upstream on the VPS:
+    gemini-2.5-flash primary / gemini-3.5-flash-lite approved fallback).
+    This installer carries no Clone selector/model key, so without that
+    decision it fail-closes coded clone_judgment_unavailable - never a
+    deterministic take-all of the pool. Band sparkjudge stake 2.5%,
+    holds to settle (legacy mid/gap cash-out only)."""
+    pool = clone_pool(ctx)
+    if not pool:
+        return None
+    ctx["clone_pool"] = pool
+    take_side = ctx.get("clone_take_side")
+    for side, e, pc, ask in pool:
+        if side == take_side:
+            ctx["nov28_band"] = "sparkjudge"
+            ctx.pop("nov28_stake_frac", None)
+            return (side, e, pc)
+    ctx["clone_reject_code"] = "clone_judgment_unavailable"
+    return None
 
 VARIANTS = {
-    "v_nov28":     dict(fn=v_nov28, counted=True),  # Tickwise only in this installer
+    "v_nov28":     dict(fn=v_nov28, counted=True),  # Clone Knight pool in this installer (legacy key)
 }
 STAKE_FRAC = 0.10; MAX_MIN_FRAC = 0.25
 # Owner go-live (t773u) 2026-11-28 15:34 ET. Activity transfers before this are not mid-session deposits.
@@ -656,7 +658,7 @@ def evaluate():
     for tenor in TENORS:  # INSTALLER-AUTO-1541
         for a in ASSETS:
             ws = int(t) // tenor * tenor
-            if ws + tenor - t > 240: continue  # INSTALLER-0050 PACE warm-fetch tau<=240, entry tau20-120
+            if ws + tenor - t > 240: continue  # warm-fetch tau<=240; Clone entry 5m tau35-80 pool only
             m = market(a, ws, tenor)
             if m and m["ws"] <= t < m["end"]: active.append(m)
     if not active: return 0
@@ -752,7 +754,7 @@ def evaluate():
                 if led.variant == "v_nov28":
                     _sf = ctx_s.get("nov28_stake_frac") or BAND_STAKE.get(ctx_s.get("nov28_band"), _sf); _rz = False
                 ctx_s["stake_frac"] = _sf; ctx_s["resize"] = _rz; ctx_s["near_bp"] = near_bp
-                ctx_s["min_edge"] = -0.0201 if ctx_s.get("nov28_band") in ("fav","honedfav","late","favvol250","opp95","early_fav") else 0.0
+                ctx_s["min_edge"] = -1.0 if ctx_s.get("nov28_band") == "sparkjudge" else -0.0201 if ctx_s.get("nov28_band") in ("fav","honedfav","late","favvol250","opp95","early_fav") else 0.0  # sparkjudge: no edge fence
                 q = fm.live_quote(b[side]["asks"], pside, edge, m["fee"], m["tick"], cash_sz, eq_sz, _sf, MAX_MIN_FRAC, min_edge=ctx_s["min_edge"])
                 if not q: continue
                 shares, limit, ask = q
