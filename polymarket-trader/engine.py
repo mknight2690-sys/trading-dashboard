@@ -760,7 +760,7 @@ def evaluate():
                 _frac = (ctx.get("nov28_stake_frac") or BAND_STAKE.get(ctx.get("nov28_band"), STAKE_FRAC)) if led.variant == "v_nov28" else STAKE_FRAC
                 shares = fm.size_for(led.equity(), led.st["cash"], ask, m["fee"], _frac, MAX_MIN_FRAC)
                 if shares <= 0: continue
-                limit = fm.snap_tick(ask + min(0.03, max(0.0, edge) / 2), m["tick"])  # VPS-1237 limit ask+min(0.03,edge/2)
+                limit = max(ask, fm.snap_tick(ask + min(0.03, max(0.0, edge) / 2), m["tick"]))  # ZF1605-AUDIT limit never below ask
             batch.append((led, ctx_s, side, edge, pside, shares, limit, ask))
     decide_and_fill(cap_live_batch(batch))
     return nev
