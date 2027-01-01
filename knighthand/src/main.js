@@ -31,7 +31,7 @@ function resolveTraderDir() {
           path.join(dir, 'config.json'), 'utf8').replace(/^\uFEFF/, ''));
         _cfgOk = !!(_c.NOV28_SETTINGS &&
           _c.NOV28_SETTINGS.logic ===
-            'clone_raw_judgment_pool065_085_5m_20270101' &&
+            'lora_raw_judgment_pool065_085_5m_20270101' &&
           !_c.tickwise_calibrated_dec27);
       } catch (e) {}
       if (!_cfgOk) {

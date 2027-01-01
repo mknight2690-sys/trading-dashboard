@@ -282,12 +282,12 @@ def clone_pool(ctx):
     return out
 
 def v_nov28(ctx):
-    """Current VPS Clone Knight logic, paper-default live-fenced in this
+    """Current VPS LoRA Knight logic, paper-default live-fenced in this
     desktop build. Pool rows classify via clone_pool(); a take fires ONLY
-    on a genuine Clone raw-judgment decision for that side
+    on a genuine LoRA raw-judgment decision for that side
     (ctx["clone_take_side"], exact-model fenced upstream on the VPS:
-    gemini-2.5-flash primary / gemini-3.5-flash-lite approved fallback).
-    This installer carries no Clone selector/model key, so without that
+    returned lora-knight-v6 exact else mismatch fail-closed).
+    This installer carries no LoRA selector/model key, so without that
     decision it fail-closes coded clone_judgment_unavailable - never a
     deterministic take-all of the pool. Band sparkjudge stake 2.5%,
     holds to settle (legacy mid/gap cash-out only)."""
@@ -305,7 +305,7 @@ def v_nov28(ctx):
     return None
 
 VARIANTS = {
-    "v_nov28":     dict(fn=v_nov28, counted=True),  # Clone Knight pool in this installer (legacy key)
+    "v_nov28":     dict(fn=v_nov28, counted=True),  # LoRA Knight pool in this installer (legacy key)
 }
 STAKE_FRAC = 0.10; MAX_MIN_FRAC = 0.25
 # Owner go-live (t773u) 2026-11-28 15:34 ET. Activity transfers before this are not mid-session deposits.

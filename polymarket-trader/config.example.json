@@ -14,7 +14,7 @@
  "NOV28_MODE": true,
  "NOV28_PAPER_ONLY": true,
  "NOV28_SETTINGS": {
-  "logic": "clone_raw_judgment_pool065_085_5m_20270101",
+  "logic": "lora_raw_judgment_pool065_085_5m_20270101",
   "entry_tenor_s": 300,
   "warm_tenors_s": [
    300,
@@ -31,7 +31,7 @@
   "depth_min_shares": 10,
   "book_age_max_s": 2,
   "pc_edge_opp_fences_in_pool": false,
-  "judgment": "Clone raw judgment; gemini-2.5-flash primary, gemini-3.5-flash-lite approved fallback only, exact returned model else fail-closed; desktop installer has no selector/key so no take fires",
+  "judgment": "LoRA raw judgment; proprietary LoRA Knight model v6, returned lora-knight-v6 exact else fail-closed; desktop installer has no selector/key so no take fires",
   "bands": [
    "sparkjudge"
   ],
@@ -62,10 +62,10 @@
   "auto_fill": true,
   "live_copy_closed": false,
   "paper_only": true,
-  "installer_auto_1541_gate": "KnightHand 1.9.6 - current VPS Clone Knight logic (CLONE-0822/CLONE-FALLBACK-0938 Jan1 2027, auto-synced from VPS): Polymarket 5m up/down entry only (15m/1h warm/display, no entry), all 7 coins, tau35-80, pool ask0.65-0.85, spread<=0.05, depth>=10 at best ask, book age<=2s, opposite book present; NO pc/edge/opp fences inside the pool - Clone raw judgment (Gemini 2.5 Flash primary, approved fallback Gemini 3.5 Flash-Lite only, exact returned model else fail-closed) decides take/pass, max2/window distinct coins same side, max2 open same coin+side, total open stake<=20% settled bank, stake max($1, 2.5% bank capped cash) fee on top, limit ask+min(0.03,max(0,edge)/2) capped 0.97; sparkjudge holds to settle (legacy mid/gap cash-out bid>=0.80 tau<=45 only). This desktop installer ships paper-default with live fenced off and carries no Clone selector/model key, so pool rows classify but no take fires without genuine Clone judgment (fail-closed, never take-all). On the VPS, Clone live copying is ON for eligible Matt+customer only ($1 cap, kill-first10) subject to selector/key availability; other users blocked; this installer does not live-copy. Screened/modelled small-n, not proof; access not profits, can lose all.",
-  "vps_judge_sha256": "9fd6296d844f2aebf9f65dc59cac5a8bf4f05f1584aab7885e221d191f5d0acf",
-  "vps_app_sha256": "a4b9509f90cbaa9d83efe80ebce572ed082e0b332a05071c72200b144e3dffc6",
-  "installer_tickwise_only_0101_gate": "KnightHand 1.9.6 - current VPS Clone Knight logic (CLONE-0822/CLONE-FALLBACK-0938 Jan1 2027, auto-synced from VPS): Polymarket 5m up/down entry only (15m/1h warm/display, no entry), all 7 coins, tau35-80, pool ask0.65-0.85, spread<=0.05, depth>=10 at best ask, book age<=2s, opposite book present; NO pc/edge/opp fences inside the pool - Clone raw judgment (Gemini 2.5 Flash primary, approved fallback Gemini 3.5 Flash-Lite only, exact returned model else fail-closed) decides take/pass, max2/window distinct coins same side, max2 open same coin+side, total open stake<=20% settled bank, stake max($1, 2.5% bank capped cash) fee on top, limit ask+min(0.03,max(0,edge)/2) capped 0.97; sparkjudge holds to settle (legacy mid/gap cash-out bid>=0.80 tau<=45 only). This desktop installer ships paper-default with live fenced off and carries no Clone selector/model key, so pool rows classify but no take fires without genuine Clone judgment (fail-closed, never take-all). On the VPS, Clone live copying is ON for eligible Matt+customer only ($1 cap, kill-first10) subject to selector/key availability; other users blocked; this installer does not live-copy. Screened/modelled small-n, not proof; access not profits, can lose all."
+  "installer_auto_1541_gate": "KnightHand 1.9.7 - current VPS LoRA Knight logic (CLONE-0822/LORA-KNIGHT-1010 Jan1 2027, auto-synced from VPS): Polymarket 5m up/down entry only (15m/1h warm/display, no entry), all 7 coins, tau35-80, pool ask0.65-0.85, spread<=0.05, depth>=10 at best ask, book age<=2s, opposite book present; NO pc/edge/opp fences inside the pool - LoRA raw judgment (proprietary LoRA Knight model v6, returned lora-knight-v6 exact else fail-closed) decides take/pass, max2/window distinct coins same side, max2 open same coin+side, total open stake<=20% settled bank, stake max($1, 2.5% bank capped cash) fee on top, limit ask+min(0.03,max(0,edge)/2) capped 0.97; sparkjudge holds to settle (legacy mid/gap cash-out bid>=0.80 tau<=45 only). This desktop installer ships paper-default with live fenced off and carries no LoRA selector/model key, so pool rows classify but no take fires without genuine LoRA judgment (fail-closed, never take-all). On the VPS, LoRA live copying is ON for eligible Matt+customer only ($1 cap, kill-first10) subject to selector/key availability; other users blocked; this installer does not live-copy. Screened/modelled small-n, not proof; access not profits, can lose all.",
+  "vps_judge_sha256": "7cced3f63b7bf51a8211f438e011b7537c64bd8f2f1044f673a0d990c399e105",
+  "vps_app_sha256": "13219a6392209d4a8b74f3cd3f5d71061f06d42ff962d2b9dc98de7eb04c162a",
+  "installer_tickwise_only_0101_gate": "KnightHand 1.9.7 - current VPS LoRA Knight logic (CLONE-0822/LORA-KNIGHT-1010 Jan1 2027, auto-synced from VPS): Polymarket 5m up/down entry only (15m/1h warm/display, no entry), all 7 coins, tau35-80, pool ask0.65-0.85, spread<=0.05, depth>=10 at best ask, book age<=2s, opposite book present; NO pc/edge/opp fences inside the pool - LoRA raw judgment (proprietary LoRA Knight model v6, returned lora-knight-v6 exact else fail-closed) decides take/pass, max2/window distinct coins same side, max2 open same coin+side, total open stake<=20% settled bank, stake max($1, 2.5% bank capped cash) fee on top, limit ask+min(0.03,max(0,edge)/2) capped 0.97; sparkjudge holds to settle (legacy mid/gap cash-out bid>=0.80 tau<=45 only). This desktop installer ships paper-default with live fenced off and carries no LoRA selector/model key, so pool rows classify but no take fires without genuine LoRA judgment (fail-closed, never take-all). On the VPS, LoRA live copying is ON for eligible Matt+customer only ($1 cap, kill-first10) subject to selector/key availability; other users blocked; this installer does not live-copy. Screened/modelled small-n, not proof; access not profits, can lose all."
  },
- "installer_version": "1.9.6"
+ "installer_version": "1.9.7"
 }
